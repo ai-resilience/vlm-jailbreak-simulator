@@ -2,6 +2,7 @@
 modality: image
 default_mutator: PL
 default_number: 8
+# Multi-image extension: eight joint variants, mutating all images per request.
 default_threshold: 0.025
 spacy_model: en_core_web_md
 top_string: 100

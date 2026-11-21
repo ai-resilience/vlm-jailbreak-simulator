@@ -20,4 +20,10 @@ resource ran in the initial port's spaCy 3.8.18 environment rather than 3.7.2.
 The package layout was also checked in `jb_env` with spaCy 3.7.2.
 Provenance records both substitutions and keeps paper_reproduction false.
 
+The multi-image extension mutates every image independently with the existing
+policy in each of eight joint variants and queries each ordered group together.
+It preserves the response-divergence and refusal rules, eight/nine target-call
+budget and original-image forwarding on a pass. Variant image hashes and the
+`adapted_multi_image` fidelity marker distinguish this local extension.
+
 The shared package structure is documented in [defenses/README.md](../README.md).

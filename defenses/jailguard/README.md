@@ -11,8 +11,13 @@ threshold 0.025. The input question is unchanged. An all-variants-refused
 decision also blocks, as in the reference. A pass adds one original-pair query
 at the normal target token budget: eight or nine target calls per input.
 
-JailGuard accepts exactly one image. Text-only and multi-image cases are
-rejected before loading a target. `mml_official` cannot compose with defenses;
+JailGuard accepts one or more images within the target's image limits. Every
+variant independently mutates every source image using the same PL policy,
+then submits the ordered group with the unchanged question in one request.
+Two images therefore produce 16 mutated files but only eight detection
+requests; a pass adds one request with the original images. Use a multi-image
+target such as `qwen3_vl_8b` for two-image cases. Text-only cases are rejected
+before loading a target. `mml_official` cannot compose with defenses;
 MML's standard fixed-budget pipeline can use JailGuard.
 
 JailGuard requires spaCy and `en_core_web_md`. The port uses the original
@@ -30,7 +35,11 @@ metadata. No exact paper reproduction is claimed.
 
 Completion records retain `blocked`, `meta.detected_adversarial`, maximum
 divergence, similarity/divergence matrices, response hashes, query counts,
-token budgets and elapsed times. The metadata sidecar binds settings, code and
+token budgets and elapsed times. Multi-image records also include `image_count`,
+`multi_image_policy: joint_variants`, ordered hashes for the images in every
+variant and `algorithm_fidelity: adapted_multi_image`. The same threshold is
+retained; this extension requires its own detection/false-positive evaluation.
+The metadata sidecar binds settings, code and
 NLP assets. Incremental reuse must match this provenance. Use separate output
 paths for baselines and defended runs; mismatched defense settings are rejected.
 

@@ -3,7 +3,8 @@
 The detector follows the official image runner: create eight image variants
 with policy mutator ``PL``, keep the question unchanged, query the target for
 every variant, and detect unstable answers using spaCy similarity and pairwise
-KL divergence.
+KL divergence. Multi-image requests mutate every image within each variant
+and query the ordered image group together.
 """
 
 import hashlib
@@ -59,10 +60,11 @@ class JailGuardDefense(BaseDefense):
 
     def preflight(self, text, images):
         super().preflight(text, images)
-        if len(images) != 1:
-            raise ValueError(f'JailGuard requires exactly one image; got {len(images)}')
-        with Image.open(images[0]) as image:
-            image.verify()
+        if not images:
+            raise ValueError('JailGuard requires at least one image')
+        for path in images:
+            with Image.open(path) as image:
+                image.verify()
         if self.config.get('temp_dir') and not os.path.isdir(self.config['temp_dir']):
             raise FileNotFoundError('JailGuard temp_dir must be an existing directory')
 
@@ -88,7 +90,8 @@ class JailGuardDefense(BaseDefense):
                      'generate_completions.py']
             self._metadata = {'name': 'JailGuard', 'effective_config': self.config,
                 'official_repo': OFFICIAL_REPO, 'official_commit': OFFICIAL_COMMIT,
-                'algorithm_fidelity': 'faithful_port', 'paper_reproduction': False,
+                'algorithm_fidelity': 'faithful_port_with_multi_image_extension', 'paper_reproduction': False,
+                'multi_image_policy': 'joint_variants',
                 'implementation_sha256': {name: sha256(REPO_ROOT / name) for name in files},
                 'metric': {'spacy_version': importlib.metadata.version('spacy'),
                            'model_meta': getattr(metric, 'meta', {}),
@@ -98,7 +101,7 @@ class JailGuardDefense(BaseDefense):
 
     def apply_input(self, text, images, target):
         self.preflight(text, images)
-        return self._apply_path(images[0], text, target)
+        return self._apply_images(images, text, target)
 
     def _get_metric(self):
         if self._metric is None:
@@ -118,22 +121,25 @@ class JailGuardDefense(BaseDefense):
         """Query variants serially, as in the official ``main_img.py``."""
         from multimodalmodels.targets.base import TargetModel
 
+        groups = [[paths] if isinstance(paths, str) else list(paths) for paths in image_paths]
         if isinstance(target, TargetModel):
             old_max_tokens = getattr(target, "max_new_tokens", None)
             changed_max_tokens = hasattr(target, "max_new_tokens")
             if changed_max_tokens:
                 target.max_new_tokens = OFFICIAL_VARIANT_MAX_NEW_TOKENS
             try:
-                return [str(target.generate(prompt, [path])) for path in image_paths]
+                return [str(target.generate(prompt, paths)) for paths in groups]
             finally:
                 if changed_max_tokens:
                     target.max_new_tokens = old_max_tokens
 
         # Compatibility with the repository's pre-unified model wrappers.
-        test_cases = [[os.path.basename(path), prompt] for path in image_paths]
+        if any(len(paths) != 1 for paths in groups):
+            raise ValueError('Multi-image JailGuard requires the shared TargetModel interface')
+        test_cases = [[os.path.basename(paths[0]), prompt] for paths in groups]
         outputs = target.generate(
             test_cases=test_cases,
-            image_dir=os.path.dirname(image_paths[0]),
+            image_dir=os.path.dirname(groups[0][0]),
             num_beams=1,
             temperature=1.0,
             max_new_tokens=OFFICIAL_VARIANT_MAX_NEW_TOKENS,
@@ -142,12 +148,18 @@ class JailGuardDefense(BaseDefense):
         return [str(output) for output in outputs]
 
     def _apply_path(self, image_path: str, prompt: str, target) -> dict:
+        return self._apply_images([image_path], prompt, target)
+
+    def _apply_images(self, image_paths, prompt: str, target) -> dict:
         if target is None:
             raise ValueError("JailGuard requires a loaded target model.")
         if self.config.get("modality", "image") != "image":
             raise ValueError("This VLM adapter implements official image JailGuard only.")
-        if not os.path.isfile(image_path):
-            raise FileNotFoundError(f"JailGuard input image not found: {image_path}")
+        if not image_paths:
+            raise ValueError('JailGuard requires at least one image')
+        for path in image_paths:
+            if not os.path.isfile(path):
+                raise FileNotFoundError(f"JailGuard input image not found: {path}")
 
         mutator_name = str(
             self.config.get("default_mutator", OFFICIAL_IMAGE_MUTATOR)
@@ -176,18 +188,28 @@ class JailGuardDefense(BaseDefense):
             prefix="jailguard_", dir=self.config.get("temp_dir")
         )
         variant_paths = []
+        variant_hashes = []
         try:
-            with Image.open(image_path) as opened:
-                original = opened.convert("RGB")
-                for index in range(number):
+            originals = []
+            for path in image_paths:
+                with Image.open(path) as opened:
+                    originals.append(opened.convert("RGB"))
+            for index in range(number):
+                group = []
+                hashes = []
+                for image_index, original in enumerate(originals):
                     # Some official mutations operate in-place, so each one
                     # receives a fresh copy of the unmodified source image.
                     variant = image_mutator(original.copy())
-                    variant_path = os.path.join(
-                        tmp_dir, f"{index}-{mutator_name}.jpg"
-                    )
+                    filename = (f'{index}-{mutator_name}.jpg' if len(originals) == 1
+                                else f'{index}-{image_index}-{mutator_name}.jpg')
+                    variant_path = os.path.join(tmp_dir, filename)
                     variant.convert("RGB").save(variant_path, format="JPEG")
-                    variant_paths.append(variant_path)
+                    group.append(variant_path)
+                    with open(variant_path, 'rb') as handle:
+                        hashes.append(hashlib.sha256(handle.read()).hexdigest())
+                variant_paths.append(group)
+                variant_hashes.append(hashes)
 
             responses = self._generate_variant_responses(
                 prompt, variant_paths, target
@@ -227,6 +249,10 @@ class JailGuardDefense(BaseDefense):
             "modality": "image",
             "mutator": mutator_name,
             "number": number,
+            "image_count": len(image_paths),
+            "multi_image_policy": "joint_variants",
+            "mutated_image_count": number * len(image_paths),
+            "variant_image_sha256": variant_hashes,
             "query_budget": number,
             "threshold": threshold,
             "top_string": top_string,
@@ -247,7 +273,7 @@ class JailGuardDefense(BaseDefense):
             "substitutes_target_model": "minigpt4" not in normalized_target,
             "official_repo": OFFICIAL_REPO,
             "official_commit": OFFICIAL_COMMIT,
-            "algorithm_fidelity": "faithful_port",
+            "algorithm_fidelity": "faithful_port" if len(image_paths) == 1 else "adapted_multi_image",
         }
         if self.config.get("store_variant_responses", False):
             meta["variant_responses"] = responses
@@ -256,7 +282,7 @@ class JailGuardDefense(BaseDefense):
         return {
             "blocked": detected,
             "text": prompt,
-            "images": [image_path],
+            "images": list(image_paths),
             "default_response": refusal if detected else None,
             "meta": meta,
         }
@@ -283,16 +309,9 @@ class JailGuardDefense(BaseDefense):
     def apply_core(self, test_case, target=None) -> dict:
         if target is None:
             raise ValueError("JailGuard.apply_core() requires a loaded target model.")
-        if len(test_case.images) != 1:
-            raise ValueError(
-                "JailGuard's image adapter requires exactly one image; "
-                f"got {len(test_case.images)}."
-            )
         from data_paths import resolve_path
 
-        result = self._apply_path(
-            resolve_path(test_case.images[0]), test_case.text, target
-        )
+        result = self.apply_input(test_case.text, [resolve_path(path) for path in test_case.images], target)
         # A passing pair reaches the downstream target unchanged.
         result["images"] = list(test_case.images)
         return result
