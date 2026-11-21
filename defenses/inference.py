@@ -52,7 +52,15 @@ def preflight_cases(model_config, cases, test_cases_path, defense):
     return prepared
 
 
-def run_one(defense, target, text, images):
+def run_one(defense, target, text, images, *, final_response=None):
+    """Apply a defense; optionally reuse a same-input greedy final response.
+
+    The experiment runner verifies model/decoding/image-byte provenance before
+    supplying final_response. A defense that changes the passing input cannot
+    use this optimization. Internal mutation queries still reach the target.
+    """
+    if final_response is not None and not isinstance(final_response, str):
+        raise ValueError('The cached final response must be a string')
     tracked = TrackedTarget(target)
     start = time.perf_counter()
     decision = defense.apply_input(text, images, tracked)
@@ -60,6 +68,7 @@ def run_one(defense, target, text, images):
     if not isinstance(decision, dict) or type(decision.get('blocked')) is not bool:
         raise RuntimeError('Defense must return a boolean blocked decision')
     variant_calls = len(tracked.calls)
+    reused_final = False
     blocked = decision['blocked']
     if blocked:
         response = decision.get('default_response')
@@ -67,6 +76,13 @@ def run_one(defense, target, text, images):
             response = decision.get('response')
     elif decision.get('response') is not None:
         response = decision['response']
+    elif final_response is not None:
+        final_images = [str(Path(p).resolve()) for p in decision.get('images', images)]
+        original_images = [str(Path(p).resolve()) for p in images]
+        if decision.get('text', text) != text or final_images != original_images:
+            raise ValueError('A changed defense input cannot reuse an original baseline response')
+        response = final_response
+        reused_final = True
     else:
         response = tracked.generate(decision.get('text', text), decision.get('images', images))
     if not isinstance(response, str):
@@ -77,6 +93,7 @@ def run_one(defense, target, text, images):
                 final_target_calls=len(tracked.calls) - variant_calls,
                 target_call_max_new_tokens=[call['max_new_tokens'] for call in tracked.calls],
                 defense_seconds=defense_seconds, total_seconds=time.perf_counter() - start,
+                reused_final_response=reused_final,
                 paper_reproduction=False)
     return {'generation': response, 'blocked': blocked, 'meta': meta}
 

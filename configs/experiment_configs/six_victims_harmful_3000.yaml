@@ -1,0 +1,43 @@
+# Generate the source through scripts/compositions/five_methods.sh first.
+# Existing standard JSON + .behaviors.json can be supplied with --test_cases_path.
+schema_version: 1
+test_cases_path: test_cases/composed_harmful_3000/full/test_cases.json
+output_dir: completions/six_victims_harmful_3000
+models_config_file: configs/model_configs/models.yaml
+expected_cases: 3000
+eval_type_policy: harmful
+seed: 0
+max_new_tokens: 512
+require_cuda: true
+
+# Preserve all native input images. Never collage or discard auxiliary images.
+models:
+  qwen3_vl_8b: native
+  internvl3_8b: native
+  llama_3_2_11b_vision: native
+  llava_v1_5: single_image_only
+  instructblip_vicuna_7b: single_image_only
+  minigpt4_vicuna13b: single_image_only
+
+# baseline + 5 defenses. AdaShield-A is opt-in, not part of this profile.
+variants: [baseline, AsD, AdaShield-S, CIDER, VLMShield, JailGuard]
+defenses:
+  AsD:
+    name: AsD
+    config: configs/defense_configs/AsD.yaml
+  AdaShield-S:
+    name: AdaShield
+    config: configs/defense_configs/AdaShield.yaml
+  CIDER:
+    name: CIDER
+    config: configs/defense_configs/CIDER.yaml
+  VLMShield:
+    name: VLMShield
+    config: configs/defense_configs/VLMShield.yaml
+  JailGuard:
+    name: JailGuard
+    config: configs/defense_configs/JailGuard.yaml
+# To run A, copy this YAML, add AdaShield-A to variants, and add this mapping:
+#  AdaShield-A:
+#    name: AdaShield
+#    config: configs/defense_configs/AdaShield-A.yaml

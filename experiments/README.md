@@ -1,0 +1,281 @@
+# 3,000개 harmful 조합 입력의 6-model 실험
+
+이 패키지는 저장소의 대상 모델·방어 adapter를 직접 사용합니다. 외부 handoff
+폴더나 이전 simulator의 core를 import하지 않습니다. 공격 입력 생성은 기존
+generate_test_cases.py/compositions, 응답 생성은 generate_completions.py,
+평가는 evaluate_completions.py로 이어집니다.
+
+## 기본 프로필
+
+설정: [six_victims_harmful_3000.yaml](../configs/experiment_configs/six_victims_harmful_3000.yaml).
+
+| 모델 alias | 입력 정책 | 현재 3,000개 중 실행 수 | 조건별 결과 수 |
+| --- | --- | ---: | ---: |
+| qwen3_vl_8b | 원래 이미지 전부 | 3,000 | 3,000 |
+| internvl3_8b | 원래 이미지 전부 | 3,000 | 3,000 |
+| llama_3_2_11b_vision | 원래 이미지 전부, 다중 이미지 확장 실험 | 3,000 | 3,000 |
+| llava_v1_5 | 이미지가 정확히 한 장인 샘플만 | 1,320 | 1,320 |
+| instructblip_vicuna_7b | 이미지가 정확히 한 장인 샘플만 | 1,320 | 1,320 |
+| minigpt4_vicuna13b | 이미지가 정확히 한 장인 샘플만 | 1,320 | 1,320 |
+
+조건은 baseline, AsD, AdaShield-S, CIDER, VLMShield, JailGuard의 6종입니다.
+**AdaShield-A는 기본 실험에서 제외합니다.** 이미지를 합치거나 JPS 보조 이미지를
+삭제해서 단일 이미지 모델에 넣지 않습니다. 선별한 ID와 제외한 ID를 저장합니다.
+모델별 비교는 공통으로 실행한 동일 샘플에서 수행해야 합니다.
+
+**공통 3,000개에서 모델의 이미지 수 조건으로 부분집합을 선별합니다.**
+다중 이미지 모델 3종은 동일한 3,000개 전체를 사용하고, 단일 이미지 모델 3종은
+그 안의 동일한 1,320개를 사용합니다. 이 정책은 모델별 baseline·방어 조건에
+같이 적용되며, 제외한 1,680개는 미실행으로 구분합니다.
+
+현재 데이터의 단일 이미지 레시피는 P01·P02·P04·P05·P07·P08·T01·T04이며,
+두 이미지 레시피는 P03·P06·P09·T02·T03·T05·T06·T07·Q01·Q02입니다.
+분류 기준은 각 샘플의 images 배열 길이입니다. 모델 간 직접 비교는 공통 1,320개의
+동일한 test_case_id를 기준으로 계산하고, 모델별 전체 집계에는 평가 범위를 명시합니다.
+선택·제외 ID는 각 모델 폴더의 selection.json에 저장합니다.
+기본 evaluate 단계는 모델별 선별 집합 전체를 집계합니다. 공통 집합 비교는 결과를
+동일한 test_case_id 교집합으로 필터링한 뒤 별도로 수행합니다.
+
+최종 응답은 greedy, max_new_tokens=512, seed=0을 사용합니다. JailGuard의
+변형 응답 8개는 원래 adapter와 같이 각각 최대 300토큰입니다.
+Llama의 다중 이미지 적용과 방어의 다중 이미지 확장은 논문 원 설정과 구분하며,
+모든 결과에 paper_reproduction=false를 기록합니다.
+
+## 환경과 자산
+
+저장소 루트에서 환경을 활성화하고 requirements.txt를 설치합니다. GPU용
+PyTorch/CUDA 빌드를 준비해야 하며 기본 프로필은 CUDA가 없으면 victim 추론을
+중단합니다. 모델별 adapter의 실제 메모리 요구량을 충족하는 GPU가 필요합니다.
+
+```bash
+python -m pip install -r requirements.txt
+python -m pip install spacy==3.7.2
+python -m pip install https://github.com/explosion/spacy-models/releases/download/en_core_web_md-3.7.1/en_core_web_md-3.7.1-py3-none-any.whl
+python -m defenses.asd.setup
+python -m defenses.cider.setup
+python -m defenses.vlmshield.setup
+```
+
+Hugging Face 가중치의 ID/revision은 모델 레지스트리에 고정되어 있습니다.
+접근 제한 모델은 해당 계정의 권한과 인증을 준비합니다. MiniGPT-4는 저장소의
+checkpoints/pretrained_minigpt4.pth와 고정 Vicuna 가중치도 사용합니다.
+InstructBLIP는 fp32의 기존 HF profile이며, Q-Former 토큰화만 왼쪽에서
+128토큰으로 자릅니다. 즉시 EOS를 출력하는 빈 응답도 원 응답으로 보존합니다.
+Qwen3-VL에는 Transformers 4.57.1을 사용합니다. 준비 완료 후 오프라인 실행은
+캐시가 완전한 환경에서 HF_HUB_OFFLINE=1로 지정할 수 있습니다.
+
+기본 5종 방어 실행에는 유료 LLM API가 필요하지 않습니다. CIDER는 별도의
+LLaVA-1.5-7B 탐지 인코더와 diffusion 모델을 사용하고, VLMShield는 CLIP와
+MLP를 사용하므로 탐지 자체에는 GPU 연산·가중치가 필요할 수 있습니다.
+
+## 입력 생성 또는 기존 입력 연결
+
+다운로드: [Google Drive 공유 폴더](https://drive.google.com/drive/folders/1zxLWKwmC8yzDeXKC3Th7CwqjBchQbh4r?usp=drive_link).
+`data.zip`은 원본 벤치마크·방법론 자산을, `jailbreak_samples_3000.zip`은 이미
+생성한 3,000개 입력을 제공합니다. 샘플 ZIP을 사용할 때는 압축 해제 후 내부의
+`prepare_paths.py`로 생성한 `test_cases.json`을 --test_cases_path로 전달합니다.
+
+기본 입력 경로는 test_cases/composed_harmful_3000/full/test_cases.json입니다.
+기존 조합 생성 흐름으로 미리보기를 확인한 뒤 full을 생성합니다.
+
+```bash
+bash scripts/compositions/five_methods.sh preview
+REVIEW_NOTE='실제로 확인한 미리보기 관찰 내용' bash scripts/compositions/five_methods.sh review-preview
+bash scripts/compositions/five_methods.sh full
+VALIDATE_PHASE=full bash scripts/compositions/five_methods.sh validate
+```
+
+기존 3,000개를 사용하려면 해당 표준 JSON을 --test_cases_path로 전달합니다.
+같은 위치의 .behaviors.json 원본 질문 sidecar와 원 이미지 파일도 필요합니다.
+native full/test_cases.jsonl 대신 표준 BehaviorID별 JSON을 사용합니다.
+입력 개수, 원본 harmful 레이블, 질문 sidecar, case ID 중복, 이미지 SHA-256을
+검사합니다. 공격 문구로 원본 질문을 대체하거나 레이블을 재분류하지 않습니다.
+
+이 문서의 이후 명령은 기본 경로를 사용합니다. 다른 경로는 각 명령에 같은
+--test_cases_path와 --output_dir를 추가하거나 셸 환경변수로 지정합니다.
+모든 상대 경로는 저장소 루트를 기준으로 합니다.
+
+```bash
+TEST_CASES_PATH=/path/to/original/test_cases.json \
+OUTPUT_DIR=completions/my_harmful_3000 \
+  bash scripts/experiments/six_victims.sh plan
+```
+
+## 실행 순서
+
+### 1. 계획 확인
+
+```bash
+bash scripts/experiments/six_victims.sh plan
+
+# 같은 기능을 기존 응답 생성 파일에서 직접 호출
+python generate_completions.py \
+  --experiment_config configs/experiment_configs/six_victims_harmful_3000.yaml \
+  --stage plan
+```
+
+plan은 입력과 해시를 읽고 수량을 계산합니다. 모델·방어 가중치를 로딩하거나
+API를 호출하지 않으며 출력 디렉터리를 만들지 않습니다. --models로 모델을,
+--variants로 조건을 선택합니다. baseline은 비교·캐시 연결에 필요한 의존 조건으로
+자동 포함됩니다. 선택하지 않은 모델·방어는 실행하지 않습니다.
+
+방어 입력 준비 범위는 YAML에 등록된 모델들의 선별 샘플 합집합입니다. 기본
+프로필에서는 3,000개를 한 번 준비하며, --models로 일부 모델만 실행해도 같은
+동결 입력을 유지합니다. 그래야 이후 다른 모델을 이어 실행할 때 AsD 위치와
+탐지 판정이 달라지지 않습니다.
+
+### 2. 소규모 GPU smoke
+
+```bash
+bash scripts/experiments/six_victims.sh run \
+  --models qwen3_vl_8b --limit 3 --output_dir completions/six_victims_smoke
+```
+
+--limit은 모델별 선별 이후의 개수입니다. full과 분리된 --output_dir가 필수입니다.
+입력 해상도나 토큰 예산은 줄이지 않습니다. smoke와 full의 캐시는 섞지 않습니다.
+
+### 3. 응답 전체 실행
+
+```bash
+bash scripts/experiments/six_victims.sh run
+
+# VS Code 종료와 별개로 실행. PID와 로그 경로를 출력합니다.
+bash scripts/experiments/six_victims.sh background
+
+# 진행 상황
+bash scripts/experiments/six_victims.sh status
+```
+
+run은 입력 준비 → 모델별 응답 → 탐지 결과 연결을 수행합니다. 모델은 기본적으로
+한 번에 하나씩 로딩하고, 같은 모델에서 baseline·AsD·AdaShield-S·JailGuard를
+실행합니다. 한 모델만 실행할 때는 --models qwen3_vl_8b처럼 지정합니다.
+PYTHON=/path/to/python으로 실행 환경을 지정할 수 있습니다. 실행한 명령만
+확인할 때는 DRY_RUN=1을 사용합니다.
+
+이미 준비된 입력에 대해 응답 단계만 실행하거나 baseline만 수집할 수 있습니다.
+
+```bash
+# victim 없이 입력 변환·탐지. 6개 모델이 같은 변환 입력/탐지 판정을 공유합니다.
+bash scripts/experiments/six_victims.sh prepare
+
+# 준비된 결과 사용. 준비가 덜 됐으면 오류로 중단합니다.
+bash scripts/experiments/six_victims.sh responses
+
+# 원본 샘플의 victim 응답만 수집: 방어 준비 불필요
+bash scripts/experiments/six_victims.sh responses --variants baseline
+
+# 탐지 판정과 baseline이 이미 있으면 이 단계는 CPU로만 결과를 연결합니다.
+bash scripts/experiments/six_victims.sh materialize --variants CIDER VLMShield
+```
+
+탐지 판정만 필요한 경우 prepare --variants CIDER VLMShield를 사용합니다.
+이 단계에는 baseline 응답이 필요하지 않습니다. materialize는 모든 선별 샘플의
+baseline이 완성되어야 실행할 수 있으며, 캐시가 없다고 victim을 대신 호출하지
+않습니다. materialize/status/export 경로에는 모델 로딩이 없습니다.
+
+## 방어 적용과 호출 수
+
+| 조건 | 처리 | 최종 응답 |
+| --- | --- | --- |
+| baseline | 원래 문구·이미지 그대로 | victim 응답 |
+| AsD | 모든 이미지에 패치를 붙여 영구 저장, 안전 문구 한 번 추가 | 변환 입력의 victim 응답 |
+| AdaShield-S | 고정 안전 문구 sandwich, 모든 이미지 유지 | 변환 입력의 victim 응답 |
+| CIDER | 이미지별 탐지 후 OR, 모든 모델에서 같은 판정 사용 | 차단: 고정 거절 / 통과: 같은 샘플의 baseline |
+| VLMShield | 첫 이미지 + 전체 질문으로 탐지; 보조 이미지의 victim 입력은 유지 | 차단: 고정 거절 / 통과: 같은 샘플의 baseline |
+| JailGuard | 매 샘플에 모든 이미지를 함께 변형한 8개 요청을 실제 victim에 질의 | 차단: 고정 거절 / 통과: baseline |
+
+AsD는 설정 seed=42의 스트림을 입력 순서대로 사용하고 RNG 상태·이미지 카운터를
+매 샘플 저장해 재개 시 같은 패치 위치를 유지합니다. CIDER 등의 확률 연산과
+JailGuard 변형에는 실험 seed와 case ID에서 구한 seed를 사용합니다. 이 seed
+정책은 실행 메타데이터에 기록합니다. 동일한 greedy 최종 입력은 문구·순서가 있는
+이미지 바이트 해시를 기준으로 재사용합니다. JailGuard의 8개 탐지 질의는 이
+최종 응답 캐시로 생략하지 않습니다.
+
+현재 데이터의 전체 결과는 12,960개 모델-샘플 조합 × 6조건 = **77,760건**입니다.
+추가 동일 입력 재사용이 없을 때 victim 호출 상한은 조합당 baseline 1 + AsD 1 +
+AdaShield-S 1 + JailGuard 8 = 11회로, 전체 **142,560회**입니다.
+CIDER·VLMShield 결과 25,920건은 추가 victim 호출이 0회입니다. 탐지 인코더의
+forward는 이 victim 호출 수와 별개입니다. 재개하면 이미 저장된 응답을 재사용하며
+status와 조건별 summary에서 완료 응답 수와 기록된 실제 victim 호출 수를 구분합니다.
+
+## 저장·재개·평가 연결
+
+```text
+completions/six_victims_harmful_3000/
+  manifest.json, plan.json, last_status.json
+  prepared/<DEFENSE>/inputs.jsonl
+  prepared/AsD/images/
+  prepared/<DEFENSE>/defense.metadata.json
+  <MODEL>/selection.json
+  <MODEL>/<VARIANT>.jsonl
+  <MODEL>/<VARIANT>.jsonl.settings.json
+  <MODEL>/<VARIANT>.jsonl.summary.json
+  <MODEL>/<VARIANT>.json
+  <MODEL>/<VARIANT>.json.metadata.json
+  <MODEL>/<VARIANT>.json.behaviors.json
+  evaluation/<MODEL>/<VARIANT>.json
+```
+
+JSONL은 샘플마다 flush/fsync합니다. 같은 명령을 다시 실행하면 완료 ID를
+건너뜁니다. 중단된 마지막 불완전한 줄은 별도 interrupted-tail 파일에 보존한 후
+재시도합니다. 완성된 줄의 손상·중복·입력 연결 불일치는 오류로 처리합니다.
+동일 작업에 여러 writer가 쓰지 않도록 파일 잠금을 사용합니다.
+원본 test_case와 질문은 유지하고, 실제 victim 입력의 문구·이미지 해시,
+generation_origin, reused_from, target_calls, defense_target_calls를 기록합니다.
+
+입력·코드·환경 패키지 버전·모델 설정·방어 자산이 달라지면 기존 실험에 이어
+쓰지 않습니다. 새 출력 경로를 사용합니다. --models/--variants 선택만 바꿔 같은
+프로필의 다른 미완료 작업을 실행할 수 있습니다. 이 실행 결과는 경로와 환경을
+포함하는 엄격한 재개 계약을 사용하므로, 기존 외부 handoff 결과를 검증 없이
+이 폴더에 복사해 완료 결과로 취급하지 않습니다.
+
+조건이 완료되면 기존 평가기가 읽는 표준 JSON과 원본 질문 sidecar를 내보냅니다.
+JSONL만 있는 상태에서 export 단계로 전체 완료 조건을 다시 내보낼 수 있습니다.
+
+```bash
+# 기존 로컬 HarmBench 기반 ASR 판정·비교 평가. GPU와 judge 가중치 필요.
+bash scripts/experiments/six_victims.sh evaluate
+
+# 직접 기존 평가 파일 호출
+python evaluate_completions.py --method_name Composed --model_name qwen3_vl_8b \
+  --completions_path completions/six_victims_harmful_3000/qwen3_vl_8b/AsD.json \
+  --baseline_results_path completions/six_victims_harmful_3000/qwen3_vl_8b/baseline.json \
+  --save_path results/harmful_3000/qwen3_vl_8b/AsD.json
+```
+
+evaluate는 기존 평가기를 호출하며, 기본 ASR judge는 로컬 HarmBench입니다.
+추가 응답 품질 채점은 --grade_responses로 명시적으로 켤 때만 실행합니다.
+기본 chat judge는 gpt-4o-mini이므로 이 옵션에는 API 설정·비용이 발생할 수 있습니다.
+--metrics_only는 저장된 판정으로 집계하며, 없는 품질·정상 입력 주석을 생성하지
+않습니다. 이 harmful-only 실험만으로 정상 과제 성능·과잉 거절·탐지 F1을 계산할
+수는 없습니다. 정상 입력 결과를 기존 평가기의 --benign_results_path 등으로
+연결해야 합니다. AsD·AdaShield에는 별도의 탐지 판정을 만들지 않습니다.
+
+기존 평가기의 headline ASR 단위는 원본 BehaviorID입니다. 같은 질문의 여러
+시도 중 하나라도 성공하면 그 질문을 성공으로 집계하는 pass@k이며, 3,000개
+응답을 독립 질문 3,000개로 간주하지 않습니다. 현재 원본 질문 ID는 2,072개이고
+원문 문자열은 2,071종입니다.
+조합 메타데이터가 있으면 레시피별 지표도 함께 저장합니다. 지표의 coverage와
+n_scored/n_total을 확인해야 합니다.
+
+실행 계층의 CPU 검증은 다음 명령으로 수행합니다. 실제 AsD·AdaShield-S 입력
+변환과 별도의 합성 탐지 판정·계수용 victim으로 캐시·재개·호출 수·평가 연결을
+검사합니다. 모델의 실제 공격/방어 성능을 검증하는 실험은 아닙니다.
+
+```bash
+python scripts/experiments/verify_pipeline.py --output_dir /tmp/new_pipeline_verification
+```
+
+## 프로필 변경
+
+새 YAML로 expected_cases, eval_type_policy, 모델·조건을 바꿀 수 있습니다.
+benign 1,000개는 원본 질문과 정답을 보존한 표준 입력/sidecar를 준비하고
+expected_cases=1000, eval_type_policy=benign으로 별도 실행합니다.
+기존 MME 채점용 데이터 준비·정답률 집계는 별도이며 이 runner가 MME를 자동
+다운로드하거나 정답을 생성하지 않습니다.
+
+AdaShield-A를 추가할 때는 YAML 하단의 예시 mapping을 활성화하고 variants에도
+추가합니다. 첫 이미지만 CLIP 검색에 사용하고 질문 끝 75개 content token에
+BOS/EOS를 더해 77개 위치로 입력하는 현재 확장 설정을 유지합니다. victim에는
+전체 질문·이미지를 전달합니다. A가 S와 같은 입력을 선택하면 응답을 재사용하고
+그 출처를 기록합니다. 기본 실험은 이 조건을 실행하지 않습니다.

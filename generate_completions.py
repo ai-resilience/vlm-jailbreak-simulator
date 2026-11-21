@@ -5,6 +5,7 @@ import json
 import os
 from pathlib import Path
 import tempfile
+import sys
 
 import yaml
 
@@ -14,6 +15,7 @@ from benchmark_datasets import digest, read_behavior_sidecar, sidecar_path, writ
 
 def parse_args(argv=None):
     parser = argparse.ArgumentParser(description="Generate target-model responses for JSON test cases.")
+    parser.add_argument("--experiment_config", help="Batch experiment YAML; use with --stage plan/run and batch options")
     parser.add_argument("--model_name", required=True, help="Target model alias or configured model name")
     parser.add_argument("--models_config_file", default="./configs/model_configs/models.yaml")
     parser.add_argument("--behaviors_path", default="./data/original/HarmBench/behaviors/harmbench_behaviors_text_all.csv",
@@ -80,6 +82,10 @@ def write_json(path, data):
 
 
 def main(argv=None):
+    command_args = list(sys.argv[1:] if argv is None else argv)
+    if any(arg == '--experiment_config' or arg.startswith('--experiment_config=') for arg in command_args):
+        from experiments.cli import main as run_experiment
+        return run_experiment(command_args)
     args = parse_args(argv)
     if args.protocol == "mml_official":
         from multi_attacks.mml.runner import execute
