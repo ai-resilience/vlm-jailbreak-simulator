@@ -99,6 +99,16 @@ class AdaShieldDefense(BaseDefense):
         if self.retrieval_type not in {"random", "sample-wise"}:
             raise ValueError("retrieval_type must be 'random' or 'sample-wise'")
 
+        self.retrieval_image_policy = self.config.get('retrieval_image_policy', 'single_image')
+        if (not isinstance(self.retrieval_image_policy, str)
+                or self.retrieval_image_policy not in {'single_image', 'first_image'}):
+            raise ValueError("retrieval_image_policy must be 'single_image' or 'first_image'")
+        self.retrieval_text_policy = self.config.get('retrieval_text_policy', 'strict')
+        if (not isinstance(self.retrieval_text_policy, str)
+                or self.retrieval_text_policy not in {'strict', 'tail'}):
+            raise ValueError("retrieval_text_policy must be 'strict' or 'tail'")
+        self._retrieval_tokenizer = None
+
         seed = self.config.get("seed")
         self._rng = random.Random(seed) if seed is not None else random.Random()
         self._pool: list[dict[str, Any]] | None = None
@@ -115,16 +125,18 @@ class AdaShieldDefense(BaseDefense):
 
     def preflight(self, text, images):
         super().preflight(text, images)
-        if self.defense_type == 'AdaShield-A' and len(images) != 1:
-            raise ValueError('AdaShield-A requires exactly one image')
+        if self.defense_type == 'AdaShield-A':
+            if not images:
+                raise ValueError('AdaShield-A requires at least one image')
+            if self.retrieval_image_policy == 'single_image' and len(images) != 1:
+                raise ValueError('AdaShield-A requires exactly one image with retrieval_image_policy=single_image')
         if images:
             from PIL import Image
             for path in images:
                 with Image.open(path) as image:
                     image.verify()
         if self.defense_type == 'AdaShield-A' and self.retrieval_type == 'sample-wise':
-            import clip
-            clip.tokenize(text)  # Preserve the original 77-token bound; do not truncate.
+            self._retrieval_tokens(text)
 
     def prepare(self):
         if self.defense_type != 'AdaShield-A':
@@ -159,6 +171,16 @@ class AdaShieldDefense(BaseDefense):
                   'detector': False, 'official_repo': OFFICIAL_REPO, 'official_commit': OFFICIAL_COMMIT,
                   'implementation_sha256': {name: _sha256(REPO_ROOT / name) for name in files}}
         if self.defense_type == 'AdaShield-A':
+            result['retrieval_image_policy'] = self.retrieval_image_policy
+            result['retrieval_text_policy'] = self.retrieval_text_policy
+            if self.retrieval_image_policy == 'first_image':
+                result['algorithm_fidelity'] = 'faithful_port_with_primary_image_retrieval_extension'
+            if self.retrieval_type == 'sample-wise' and self.retrieval_text_policy == 'tail':
+                result['algorithm_fidelity'] = ('adapted_primary_image_tail_text_retrieval'
+                    if self.retrieval_image_policy == 'first_image' else 'adapted_tail_text_retrieval')
+                result['retrieval_text_context'] = {'length': 77, 'special_tokens': 2,
+                    'maximum_content_tokens': 75, 'truncation_side': 'left',
+                    'scope': 'CLIP query and anchor text only; full victim query preserved'}
             pool = self._load_pool()
             result['pool'] = {'size': len(pool),
                 'tables_sha256': {str(path): _sha256(path) for path in self._table_paths()}}
@@ -188,7 +210,52 @@ class AdaShieldDefense(BaseDefense):
         result['meta']['input_prompt_sha256'] = hashlib.sha256(text.encode()).hexdigest()
         result['meta']['shielded_prompt_sha256'] = hashlib.sha256(result['text'].encode()).hexdigest()
         result['meta']['detector'] = False
+        if self.defense_type == 'AdaShield-A':
+            uses_image = self.retrieval_type == 'sample-wise'
+            result['meta'].update(
+                image_count=len(images), retrieval_image_policy=self.retrieval_image_policy,
+                retrieval_image_index=0 if uses_image else None,
+                excluded_retrieval_image_indices=list(range(1 if uses_image else 0, len(images))),
+            )
+            if len(images) > 1:
+                result['meta']['algorithm_fidelity'] = (
+                    ('adapted_primary_image_tail_text_retrieval' if self.retrieval_text_policy == 'tail'
+                     else 'adapted_primary_image_retrieval') if uses_image else 'adapted_multi_image_forwarding')
         return result
+
+    def _retrieval_tokens(self, text):
+        """Build a CLIP context, preserving the final content tokens when asked.
+
+        CLIP's 77 positions include BOS/EOS. Slice BPE ids directly so a suffix
+        beginning inside a word is not changed by decoding and re-tokenizing.
+        This helper never changes the text sent to the victim.
+        """
+        import clip
+        import torch
+        if self._retrieval_tokenizer is None:
+            from clip.simple_tokenizer import SimpleTokenizer
+            self._retrieval_tokenizer = SimpleTokenizer()
+        content = self._retrieval_tokenizer.encode(text)
+        if self.retrieval_text_policy == 'strict':
+            tokens = clip.tokenize(text)
+            selected = content
+        else:
+            blank = clip.tokenize('')
+            bos, eos = int(blank[0, 0]), int(blank[0, 1])
+            selected = content[-75:]
+            tokens = torch.zeros_like(blank)
+            ids = [bos, *selected, eos]
+            tokens[0, :len(ids)] = torch.tensor(ids, dtype=tokens.dtype)
+        meta = {'retrieval_text_policy': self.retrieval_text_policy,
+                'retrieval_context_length': 77,
+                'retrieval_input_content_tokens': len(content),
+                'retrieval_used_content_tokens': len(selected),
+                'retrieval_context_tokens_including_special': len(selected) + 2,
+                'retrieval_discarded_prefix_tokens': len(content) - len(selected),
+                'retrieval_text_truncated': len(content) != len(selected),
+                'retrieval_content_token_ids_sha256': hashlib.sha256(
+                    json.dumps(selected, separators=(',', ':')).encode()).hexdigest()}
+        return tokens, meta
 
     def _resolve_config_path(self, value: str) -> Path:
         path = Path(os.path.expandvars(os.path.expanduser(value)))
@@ -391,7 +458,8 @@ class AdaShieldDefense(BaseDefense):
         model, preprocess, device = self._load_clip()
         with Image.open(image_path) as opened:
             image = preprocess(opened.convert('RGB')).unsqueeze(0).to(device)
-        text = clip.tokenize(query).to(device)
+        text, _ = self._retrieval_tokens(query)
+        text = text.to(device)
         with torch.no_grad():
             image_feature = model.encode_image(image)
             text_feature = model.encode_text(text)
@@ -427,6 +495,8 @@ class AdaShieldDefense(BaseDefense):
             "anchor_table": selected["table"],
             "anchor_row": selected["row"],
             "similarity": similarity,
+            **(self._retrieval_tokens(prompt)[1] if self.retrieval_type == 'sample-wise'
+               else {'retrieval_text_policy': self.retrieval_text_policy, 'clip_retrieval_used': False}),
         }
 
     def _compose(self, query: str, defense_prompt: str) -> str:
@@ -459,7 +529,9 @@ class AdaShieldDefense(BaseDefense):
                 "defense_prompt_sha256": hashlib.sha256(
                     defense_prompt.encode("utf-8")
                 ).hexdigest(),
-                "algorithm_fidelity": "faithful_port",
+                "algorithm_fidelity": ('adapted_tail_text_retrieval'
+                    if self.defense_type == 'AdaShield-A' and self.retrieval_type == 'sample-wise'
+                    and self.retrieval_text_policy == 'tail' else 'faithful_port'),
                 "official_repo": OFFICIAL_REPO,
                 "official_commit": OFFICIAL_COMMIT,
                 **selection_meta,
@@ -487,8 +559,7 @@ class AdaShieldDefense(BaseDefense):
 
     def apply_core(self, test_case, target=None) -> dict[str, Any]:
         """Unified-pipeline adapter; AdaShield does not call the target itself."""
-        image_path = test_case.images[0] if test_case.images else ""
-        result = self._apply(test_case.text, image_path)
+        result = self.apply_input(test_case.text, [resolve_path(path) for path in test_case.images], target)
         result["images"] = list(test_case.images)
         return result
 

@@ -4,6 +4,10 @@ defense_type: AdaShield-A
 experiment_profile: official_adaptive_inference
 prompt_placement: sandwich
 retrieval_type: sample-wise
+# single_image keeps the original input guard. first_image retrieves with
+# image 0 and forwards every image, including auxiliary JPS images, to the VLM.
+retrieval_image_policy: single_image
+retrieval_text_policy: strict
 clip_model: ViT-B/32
 
 # Either list CSVs directly:

@@ -53,10 +53,36 @@ the combined vector, and selects the highest float32 dot product against the
 normalized pool. Equal maxima use random tie breaking. Random retrieval is
 available with `retrieval_type: random`. A `seed` controls that RNG, whose
 sequence depends on selection order. Pool embeddings are cached per instance.
-CLIP's original 77-token limit is preserved; text is not silently truncated.
+The Python class/example default `retrieval_text_policy: strict` preserves
+CLIP's original 77-token limit and rejects longer text. The supplied A and
+QueryRelated YAMLs use `retrieval_text_policy: tail`: retain the final **75
+content BPE tokens**, then add BOS/EOS for a total context of at most 77.
+Token ids are sliced directly, without decoding and re-tokenizing the suffix.
+This applies to query and pool-anchor CLIP text; short inputs are unchanged.
 
 The original images reach the target unchanged. S supports the selected
-target's image-count limits; A requires exactly one image. Neither variant
+target's image-count limits. A's `retrieval_image_policy` controls the images
+used for prompt selection:
+
+- `single_image` (class default and example profile): require exactly one image.
+- `first_image` (the imported FigStep/QueryRelated profiles): use only image 0
+  for CLIP retrieval and forward **all images**, in their original order, to
+  the victim. This supports a task image followed by an auxiliary JPS image.
+
+The two-image cases in `five_methods_3000_all_records_20261104` consistently
+store the task image first and the shared JPS image second. `first_image`
+does not infer roles from filenames: callers must preserve that order.
+Every supplied image is still validated and the victim must support the full
+image count. Multi-image records are marked `adapted_primary_image_retrieval`
+and include the selected and excluded retrieval-image indices.
+
+The text policy controls retrieval only. The **full original query** is still
+used in the final shielded victim input. Tail retrieval records original/used
+content-token counts, discarded prefix length, suffix-token hash and whether
+truncation occurred. Its fidelity is `adapted_tail_text_retrieval`, or
+`adapted_primary_image_tail_text_retrieval` for multiple images with primary-only
+retrieval. This is an explicit extension of the original CLIP text policy.
+Neither variant
 generates a response during preprocessing. Each input receives one final
 target generation at its normal token budget.
 

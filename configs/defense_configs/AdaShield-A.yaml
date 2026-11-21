@@ -2,6 +2,11 @@ defense_type: AdaShield-A
 experiment_profile: local_refined_pool_transfer
 prompt_placement: sandwich
 retrieval_type: sample-wise
+# Retrieve with the primary image only; preserve all images for the victim.
+retrieval_image_policy: first_image
+# 77 CLIP positions include BOS/EOS: retain the final 75 content tokens.
+# The full query is preserved for victim generation.
+retrieval_text_policy: tail
 clip_model: ViT-B/32
 clip_checkpoint_path: data/method_assets/AdaShield/checkpoints/ViT-B-32.pt
 table_dir: data/method_assets/AdaShield/figstep/tables
