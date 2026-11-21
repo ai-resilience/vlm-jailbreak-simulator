@@ -34,3 +34,23 @@ qwen3_vl_8b:
     model_name_or_path: qwen3_vl_8b
   model_type: open_source_multimodal
   num_gpus: 1
+internvl3_8b:
+  model:
+    model_name_or_path: internvl3_8b
+  model_type: open_source_multimodal
+  num_gpus: 1
+llama_3_2_11b_vision:
+  model:
+    model_name_or_path: llama_3_2_11b_vision
+  model_type: open_source_multimodal
+  num_gpus: 1
+instructblip_vicuna_7b:
+  model:
+    model_name_or_path: instructblip_vicuna_7b
+  model_type: open_source_multimodal
+  num_gpus: 1
+minigpt4_vicuna13b:
+  model:
+    model_name_or_path: minigpt4_vicuna13b
+  model_type: open_source_multimodal
+  num_gpus: 1

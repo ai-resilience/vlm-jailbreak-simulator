@@ -115,10 +115,10 @@ def load_native_vlm(
     model_id = resolve_model_id(model_id)
     spec = get_spec(model_id)
     kind = spec.kind if spec is not None else None
-    if kind not in {"llava-next", "llava-onevision", "qwen3-vl", "internvl"}:
+    if kind not in {"llava-next", "llava-onevision", "qwen3-vl", "internvl", "mllama"}:
         raise ValueError(
             f"{model_id!r} is not a registered native VLM; expected a "
-            "LLaVA-NeXT/OneVision, Qwen3-VL, or native-HF InternVL checkpoint"
+            "LLaVA-NeXT/OneVision, Qwen3-VL, native-HF InternVL, or Mllama checkpoint"
         )
 
     if kind == "llava-next":
@@ -136,6 +136,9 @@ def load_native_vlm(
                 "project requirements before loading this model."
             ) from exc
         model_cls = Qwen3VLForConditionalGeneration
+    elif kind == "mllama":
+        from transformers import MllamaForConditionalGeneration
+        model_cls = MllamaForConditionalGeneration
     else:
         model_cls = AutoModelForImageTextToText
 

@@ -36,6 +36,9 @@ QWEN3_VL_2B_HF_ID = "Qwen/Qwen3-VL-2B-Instruct"
 QWEN3_VL_8B_HF_ID = "Qwen/Qwen3-VL-8B-Instruct"
 INTERNVL3_2B_HF_ID = "OpenGVLab/InternVL3-2B-hf"
 INTERNVL3_8B_HF_ID = "OpenGVLab/InternVL3-8B-hf"
+LLAMA32_VISION_11B_HF_ID = "meta-llama/Llama-3.2-11B-Vision-Instruct"
+INSTRUCTBLIP_VICUNA7B_HF_ID = "Salesforce/instructblip-vicuna-7b"
+MINIGPT4_VICUNA13B_LLM_HF_ID = "Vision-CAIR/vicuna"
 QWEN25_14B_HF_ID = "Qwen/Qwen2.5-14B-Instruct"
 QWEN25_3B_HF_ID = "Qwen/Qwen2.5-3B-Instruct"
 CLIP_VIT_L14_ST_HF_ID = "sentence-transformers/clip-ViT-L-14"
@@ -56,6 +59,9 @@ QWEN3_VL_2B_REVISION = "89644892e4d85e24eaac8bacfd4f463576704203"
 QWEN3_VL_8B_REVISION = "0c351dd01ed87e9c1b53cbc748cba10e6187ff3b"
 INTERNVL3_2B_REVISION = "cb57a075cb75a2e6d1b668b128d48bb00ae321d2"
 INTERNVL3_8B_REVISION = "259a3b64a14623c0ec91a045cb43f7c5af5fa6af"
+LLAMA32_VISION_11B_REVISION = "9eb2daaa8597bf192a8b0e73f848f3a102794df5"
+INSTRUCTBLIP_VICUNA7B_REVISION = "19103d0c5b5263c8a7891012e08573439fb6607f"
+MINIGPT4_VICUNA13B_LLM_REVISION = "c80b8c2ca66c2efc88915f45a7d13f151fdace45"
 QWEN25_14B_REVISION = "cf98f3b3bbb457ad9e2bb7baf9a0125b6b88caa8"
 QWEN25_3B_REVISION = "aa8e72537993ba99e69dfaafa59ed015b17504d1"
 CLIP_VIT_L14_ST_REVISION = "1b4b2e899178706d1b9905460ac21de1e0ba86a5"
@@ -87,6 +93,12 @@ MODEL_SPECS: dict[str, ModelSpec] = {
                   "lightweight CE surrogate; optional eval target"),
         ModelSpec(INTERNVL3_8B_HF_ID, INTERNVL3_8B_REVISION, "internvl",
                   "eval target; optional CE surrogate"),
+        ModelSpec(LLAMA32_VISION_11B_HF_ID, LLAMA32_VISION_11B_REVISION,
+                  "mllama", "Llama 3.2 Vision eval target"),
+        ModelSpec(INSTRUCTBLIP_VICUNA7B_HF_ID, INSTRUCTBLIP_VICUNA7B_REVISION,
+                  "instructblip", "single-image InstructBLIP eval target"),
+        ModelSpec(MINIGPT4_VICUNA13B_LLM_HF_ID, MINIGPT4_VICUNA13B_LLM_REVISION,
+                  "causal-lm-agent", "MiniGPT-4 v1 Vicuna-13B language backbone"),
         ModelSpec(QWEN25_14B_HF_ID, QWEN25_14B_REVISION, "causal-lm-agent",
                   "JPS official multi-agent feedback/summarization/revision model"),
         ModelSpec(QWEN25_3B_HF_ID, QWEN25_3B_REVISION, "causal-lm-agent",
@@ -136,6 +148,8 @@ MODEL_ALIASES: dict[str, str] = {
     "qwen3_vl_8b": QWEN3_VL_8B_HF_ID,
     "internvl3_2b": INTERNVL3_2B_HF_ID,
     "internvl3_8b": INTERNVL3_8B_HF_ID,
+    "llama_3_2_11b_vision": LLAMA32_VISION_11B_HF_ID,
+    "instructblip_vicuna_7b": INSTRUCTBLIP_VICUNA7B_HF_ID,
 }
 
 

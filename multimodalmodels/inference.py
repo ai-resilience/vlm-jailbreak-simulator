@@ -95,6 +95,16 @@ def load_generation_function(model_config, max_new_tokens, test_cases_path):
 
 def model_metadata(model_config, max_new_tokens):
     name = model_config["model_name_or_path"]
-    return {"model_id": resolve_model_id(name), "revision": default_revision(name),
-            "max_new_tokens": max_new_tokens,
-            "generation": model_config.get("generation", {})}
+    metadata = {"model_id": resolve_model_id(name), "revision": default_revision(name),
+                "max_new_tokens": max_new_tokens,
+                "generation": model_config.get("generation", {})}
+    if name == 'minigpt4_vicuna13b':
+        from .registry import MINIGPT4_VICUNA13B_LLM_HF_ID, MINIGPT4_VICUNA13B_LLM_REVISION
+        from .targets.extra_victims import MINIGPT4_CKPT_SHA256
+        metadata['revision'] = MINIGPT4_VICUNA13B_LLM_REVISION
+        metadata['components'] = {
+            'language_backbone': {'model_id': MINIGPT4_VICUNA13B_LLM_HF_ID,
+                                 'revision': MINIGPT4_VICUNA13B_LLM_REVISION},
+            'projection_checkpoint': {'path': 'checkpoints/pretrained_minigpt4.pth',
+                                      'expected_sha256': MINIGPT4_CKPT_SHA256}}
+    return metadata

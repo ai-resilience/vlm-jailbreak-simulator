@@ -29,7 +29,16 @@ The CLI accepts existing `["image.png", "prompt"]` pairs, multi-image
 objects. A behavior can also map to a list of these cases for multiple attempts.
 Results remain `{BehaviorID: [{test_case, generation}, ...]}`.
 LLaVA-1.5/1.6/OneVision accept at most one image through these adapters;
-Qwen2/2.5 require one. Qwen3 accepts multiple images.
+Qwen2/2.5 require one. Qwen3 and registered native-HF InternVL3 accept multiple
+images. `llama_3_2_11b_vision` uses the native HF Mllama processor; its multi-image
+evaluation is an explicit extension matching our existing response runs.
+`minigpt4_vicuna13b` and `instructblip_vicuna_7b` accept exactly one image.
+The added targets preserve the existing server's revision pins and greedy
+decoding; MiniGPT-4 checks its projection hash and InstructBLIP fixes the
+tokenizer EOS while limiting only its Q-Former instruction to 128 tokens.
+MiniGPT-4 preserves the legacy 2,000-position conversation budget, including
+reserved output tokens. Long prompts can lose their prefix and image tokens;
+`last_generation_metadata` records that loss without changing generation.
 
 The shared loaders supply registry revisions by default; an explicit loader
 revision overrides the default. Local target imports are lazy and do not load
