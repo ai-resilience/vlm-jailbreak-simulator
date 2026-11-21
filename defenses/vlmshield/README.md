@@ -37,11 +37,24 @@ settings, without a defense. `--defense_config PATH` selects custom YAML.
 Relative classifier paths resolve beside that YAML, while `data/...` paths
 use the configured data root. Image paths follow the standard CLI rules.
 
-The detector accepts zero or one image. Text-only and image-only inputs are
+The detector accepts zero or more images. Text-only and image-only inputs are
 supported; a missing modality contributes 768 zeros. The selected target's
-own image limits also apply. Multiple images are rejected before model
-loading. Valid images, classifier integrity and configuration are checked
-before loading target weights. Detection failure raises an error.
+own image limits also apply; use a multi-image target such as `qwen3_vl_8b`
+for two images. The supplied YAML uses `detection_image_policy: first_image`:
+only image 0 and the full question are classified with the unchanged
+1536-dimensional pair features and released MLP. For the 3,000-case composed
+dataset, image 0 is the task image and image 1 is the auxiliary JPS image.
+The auxiliary image is not scored, but all original images are forwarded in
+order when the primary pair passes. Image roles are determined by position;
+no JPS filename or content detection is performed.
+
+Set `detection_image_policy: any_image` to classify every image with the full
+question and block if any pair is unsafe. This remains the Python class default
+when no policy is supplied, preserving existing direct-call behavior. Both
+policies preserve single-image and text-only classification. Every supplied
+image is validated even when excluded from detection. Classifier integrity
+and configuration are also checked before loading target weights. Detection
+failure raises an error.
 
 A block returns the simulator's fixed refusal with zero target generation
 calls. A pass forwards the original image and text unchanged and generates
@@ -61,7 +74,26 @@ without an added normalization step.
 
 Outputs retain the original `test_case` for paired evaluation and include
 `detected_adversarial`, safe/unsafe probabilities, confidence, input hashes,
-classifier hash, target call counts and timing. `store_embedding: true` also
+classifier hash, target call counts and timing. Records specify
+`detection_image_policy`, `detection_image_indices`,
+`excluded_detection_image_indices`, `detected_image_indices`, `image_count`
+and `representative_image_index` (null for text-only input). Multi-image
+records add ordered `per_image` predictions for the images actually scored:
+
+- `first_image`: `per_image` contains only image 0, the `detector_score` and
+  probabilities describe that primary pair, `multi_image_policy` is
+  `first_image_only` and `algorithm_fidelity` is
+  `adapted_primary_image_detection`. Excluded images have no detector decision;
+  they are not labeled safe. The text is still scored in full, including any
+  auxiliary-image instructions embedded in it.
+- `any_image`: `multi_image_policy` is `any_image_unsafe` and
+  `algorithm_fidelity` is `adapted_multi_image`. The maximum per-image unsafe
+  probability is the aggregate `detector_score`; top-level probabilities,
+  confidence and source-image hash describe the `representative_image_index`
+  with that score, not a calibrated joint probability.
+
+These multi-image policies need their own false-positive and detection
+measurements and do not model interactions between images. `store_embedding: true` also
 stores the 1536-dimensional vector. Run metadata fingerprints implementation
 files, the classifier, the actual CLIP snapshot resources, library versions
 and numerical settings. Incremental reuse checks this provenance.

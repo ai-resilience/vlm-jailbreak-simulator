@@ -29,3 +29,19 @@ The fixed blocked response is simulator plumbing, matching the source
 adapter. Upstream reports filter decisions and does not generate that refusal
 with a target. Adding downstream target generation and HarmBench evaluation
 does not reproduce the paper's full benchmark. `paper_reproduction` is false.
+
+The local multi-image extension supports two explicit detection policies with
+the unchanged features and classifier. The supplied YAML selects
+`detection_image_policy=first_image`: image 0 and the full question are scored,
+and auxiliary images (the JPS image in the composed dataset) are excluded from
+detection. A pass still forwards every original image in order. Multi-image
+cases carry `algorithm_fidelity=adapted_primary_image_detection`, recording
+scored and excluded indices; excluded images are not labeled safe.
+
+`detection_image_policy=any_image` retains the previous OR extension and remains
+the Python class default: classify each image with the full question, then
+block if any pair is unsafe. It records ordered per-image decisions and the
+maximum unsafe probability; multi-image cases carry
+`algorithm_fidelity=adapted_multi_image`. Neither policy adds learned
+cross-image interactions or retrains the released MLP. Neither is a reproduction
+of the paper's full benchmark; text-only and single-image inference are unchanged.

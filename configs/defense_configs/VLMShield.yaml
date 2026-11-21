@@ -1,6 +1,9 @@
 # Official detector profile from pgqihere/VLMShield at
 # 344ca14778383aef57315229118f7669454fb4bb (VLMShield_script/VLMShield.py).
 experiment_profile: official
+# Primary task image + full text are classified; auxiliary JPS images still
+# reach the victim on a pass. Use any_image to classify every image and OR decisions.
+detection_image_policy: first_image
 clip_model: openai/clip-vit-large-patch14
 # Pinned Hugging Face snapshot (registry default when omitted).
 clip_revision: 32bd64288804d66eefd0ccbe215aa642df71cc41

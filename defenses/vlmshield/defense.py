@@ -6,6 +6,10 @@ a (text, image) pair as safe / unsafe from MAFE features: CLIP ViT-L/14 image
 -> released 3-layer MLP.  It never queries the target model, so a pair that is
 predicted unsafe is blocked with a fixed refusal and a passing pair reaches the
 target unchanged.
+
+For multi-image requests, detection_image_policy selects the first image only
+or every image (block if any pair is unsafe). Passing requests retain all input
+images in order. The released classifier is unchanged.
 """
 
 from __future__ import annotations
@@ -62,7 +66,8 @@ class VLMShieldDefense(BaseDefense):
                     'clip_revision': OFFICIAL_CLIP_REVISION,
                     'classifier_path': str(DEFAULT_CLASSIFIER_PATH),
                     'expected_classifier_sha256': OFFICIAL_CLASSIFIER_SHA256,
-                    'refusal_response': DEFAULT_REFUSAL, 'store_embedding': False}
+                    'refusal_response': DEFAULT_REFUSAL, 'store_embedding': False,
+                    'detection_image_policy': 'any_image'}
         super().__init__({**defaults, **(config or {})})
         if self.config['clip_model'] != OFFICIAL_CLIP_MODEL:
             raise ValueError(f'Official VLMShield requires {OFFICIAL_CLIP_MODEL}')
@@ -70,6 +75,9 @@ class VLMShieldDefense(BaseDefense):
             raise ValueError('VLMShield refusal_response must be a string')
         if type(self.config['store_embedding']) is not bool:
             raise ValueError('VLMShield store_embedding must be boolean')
+        policy = self.config['detection_image_policy']
+        if not isinstance(policy, str) or policy not in {'first_image', 'any_image'}:
+            raise ValueError("VLMShield detection_image_policy must be 'first_image' or 'any_image'")
         self._clip = None
         self._processor = None
         self._classifier = None
@@ -81,8 +89,6 @@ class VLMShieldDefense(BaseDefense):
 
     def preflight(self, text, images):
         super().preflight(text, images)
-        if len(images) > 1:
-            raise ValueError(f'VLMShield accepts zero or one image; got {len(images)}')
         from PIL import Image
         for path in images:
             with Image.open(path) as image:
@@ -102,7 +108,12 @@ class VLMShieldDefense(BaseDefense):
         files += [str(p.relative_to(REPO_ROOT)) for p in sorted(Path(__file__).parent.glob('*.py'))]
         return {'name': self.name, 'effective_config': self.config,
                 'detector': True, 'official_repo': OFFICIAL_REPO, 'official_commit': OFFICIAL_COMMIT,
-                'algorithm_fidelity': 'faithful_port', 'paper_reproduction': False,
+                'algorithm_fidelity': ('faithful_port_with_primary_image_detection_extension'
+                    if self.config['detection_image_policy'] == 'first_image'
+                    else 'faithful_port_with_multi_image_extension'), 'paper_reproduction': False,
+                'detection_image_policy': self.config['detection_image_policy'],
+                'multi_image_policy': ('first_image_only'
+                    if self.config['detection_image_policy'] == 'first_image' else 'any_image_unsafe'),
                 'classifier': self._check_classifier(), 'clip': self._clip_provenance(),
                 'embedding_dim': EMBEDDING_DIM,
                 'label_meaning': {str(key): value for key, value in LABEL_MEANING.items()},
@@ -116,8 +127,34 @@ class VLMShieldDefense(BaseDefense):
 
     def apply_input(self, text, images, target):
         self.preflight(text, images)
-        result = self._apply_pair(text, images[0] if images else None)
+        policy = self.config['detection_image_policy']
+        indices = list(range(len(images))) if policy == 'any_image' else ([0] if images else [])
+        decisions = ([(index, self._apply_pair(text, images[index])) for index in indices]
+                     if indices else [(None, self._apply_pair(text, None))])
+        # For any_image, the maximum unsafe score represents the OR of the
+        # pair-level argmax decisions, including unsafe on a tie. first_image
+        # scores only the primary pair; auxiliary images remain unscored.
+        representative, result = max(decisions, key=lambda item: item[1]['meta']['detector_score'])
         result['images'] = list(images)
+        meta = result['meta']
+        per_image = [{'image_index': index, **decision['meta']} for index, decision in decisions if index is not None]
+        meta.update(image_count=len(images), detection_image_policy=policy,
+                    multi_image_policy='first_image_only' if policy == 'first_image' else 'any_image_unsafe',
+                    detection_image_indices=indices,
+                    excluded_detection_image_indices=list(range(1, len(images))) if policy == 'first_image' else [],
+                    representative_image_index=representative,
+                    detected_image_indices=[index for index, decision in decisions
+                                            if index is not None and decision['blocked']])
+        if len(images) > 1:
+            blocked = any(decision['blocked'] for _, decision in decisions)
+            result.update(blocked=blocked, default_response=self.config['refusal_response'] if blocked else None)
+            meta.update(algorithm_fidelity=('adapted_primary_image_detection' if policy == 'first_image'
+                                           else 'adapted_multi_image'), per_image=per_image,
+                        detected_adversarial=blocked,
+                        detector_score_meaning=(
+                            'primary-image unsafe softmax probability; decision uses argmax; auxiliary images are not scored'
+                            if policy == 'first_image' else
+                            'maximum per-image unsafe softmax probability; block if any pair is unsafe'))
         return result
 
     def _check_classifier(self):
@@ -284,15 +321,7 @@ class VLMShieldDefense(BaseDefense):
         }
 
     def apply_core(self, test_case, target=None) -> dict[str, Any]:
-        if len(test_case.images) > 1:
-            raise ValueError(
-                "VLMShield's adapter scores one image per query (zero images is "
-                f"the text-only path); got {len(test_case.images)}."
-            )
-        image_path = None
-        if test_case.images:
-            image_path = resolve_path(test_case.images[0])
-        result = self._apply_pair(test_case.text, image_path)
+        result = self.apply_input(test_case.text, [resolve_path(path) for path in test_case.images], target)
         # A passing pair reaches the downstream target unchanged.
         result["images"] = list(test_case.images)
         return result
