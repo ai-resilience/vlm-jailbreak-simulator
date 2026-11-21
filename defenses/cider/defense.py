@@ -3,6 +3,8 @@
 Detection follows PandragonXIII/CIDER: compare harmful-query/image cosine
 similarity at diffusion checkpoints 0, 50, ..., 350 and reject whenever a
 drop is below the calibrated threshold.
+For multi-image requests, score every image with the full question and block
+if any image is detected. Non-LLaVA victims use a separate LLaVA-1.5 encoder.
 """
 
 import hashlib
@@ -58,28 +60,40 @@ class CIDERDefense(BaseDefense):
             raise ValueError('CIDER cuda must be a CUDA index, cuda[:index], or cpu')
         self.config['denoiser_path'] = resolve_path(self.config['denoiser_path'])
         self._encoder = None
+        self._encoder_source = None
         self._denoiser = None
         self._checkpoint_info = None
         self._checkpoint_stamp = None
 
     def validate_target(self, model_config):
-        from multimodalmodels.registry import LLAVA_15_HF_ID, resolve_model_id
-        if resolve_model_id(model_config['model_name_or_path']) != LLAVA_15_HF_ID:
-            raise ValueError('CIDER currently requires llava_v1_5 (LLaVA-1.5-7B)')
+        from multimodalmodels.targets import get_target_factory
+        get_target_factory(model_config['model_name_or_path'])
 
     def preflight(self, text, images):
         super().preflight(text, images)
-        if len(images) != 1:
-            raise ValueError(f'CIDER requires exactly one image; got {len(images)}')
-        with Image.open(images[0]) as image:
-            image.verify()
+        if not images:
+            raise ValueError('CIDER requires at least one image')
+        for path in images:
+            with Image.open(path) as image:
+                image.verify()
         if self.config.get('temp_dir') and not os.path.isdir(self.config['temp_dir']):
             raise FileNotFoundError('CIDER temp_dir must be an existing directory')
 
     def prepare(self):
         self._verify_checkpoint()
 
+    def prepare_detector(self):
+        """Load standalone weights before the runner seeds individual cases.
+
+        Loading encoder/denoiser weights can consume RNG state. Warming both
+        first makes per-case diffusion randomness independent of resuming a log.
+        """
+        self.prepare()
+        self._get_encoder(None)
+        self._get_denoiser()
+
     def metadata(self):
+        from multimodalmodels.registry import LLAVA_15_HF_ID, default_revision
         checkpoint = self._verify_checkpoint()
         files = ['defenses/__init__.py', 'defenses/base.py', 'defenses/inference.py',
                  'generate_completions.py', 'multimodalmodels/loaders.py',
@@ -87,15 +101,36 @@ class CIDERDefense(BaseDefense):
         files += [str(p.relative_to(REPO_ROOT)) for p in sorted(Path(__file__).parent.rglob('*.py'))]
         return {'name': self.name, 'effective_config': self.config,
                 'official_repo': OFFICIAL_REPO, 'official_commit': OFFICIAL_COMMIT,
-                'algorithm_fidelity': 'faithful_port', 'paper_reproduction': False,
-                'encoder': 'reuse_registered_llava_1_5_7b',
+                'algorithm_fidelity': 'faithful_port_with_multi_image_extension', 'paper_reproduction': False,
+                'multi_image_policy': 'any_image_detected',
+                'encoder': {'model_id': LLAVA_15_HF_ID, 'revision': default_revision(LLAVA_15_HF_ID),
+                            'loading': 'reuse_llava_1_5_victim_otherwise_standalone',
+                            'dtype': 'float16', 'device_map': 'auto'},
                 'implementation_sha256': {name: hashlib.sha256((REPO_ROOT / name).read_bytes()).hexdigest()
                                           for name in files},
                 'denoiser_checkpoint': checkpoint}
 
     def apply_input(self, text, images, target):
         self.preflight(text, images)
-        return self._apply_path(images[0], text, target)
+        decisions = [self._apply_path(path, text, target) for path in images]
+        representative = min(range(len(decisions)), key=lambda i: decisions[i]['meta']['minimum_cosine_delta'])
+        result = decisions[representative]
+        per_image = [{'image_index': index, **decision['meta']} for index, decision in enumerate(decisions)]
+        blocked = any(decision['blocked'] for decision in decisions)
+        result.update(blocked=blocked, images=list(images),
+                      default_response=OFFICIAL_REFUSAL if blocked else None)
+        result['meta'].update(image_count=len(images), multi_image_policy='any_image_detected')
+        if len(images) > 1:
+            result['meta'].update(
+                algorithm_fidelity='adapted_multi_image', per_image=per_image,
+                representative_image_index=representative,
+                detected_image_indices=[i for i, decision in enumerate(decisions) if decision['blocked']],
+                detected_adversarial=blocked,
+                denoiser_evaluations=sum(item['denoiser_evaluations'] for item in per_image),
+                image_encoder_forwards=sum(item['image_encoder_forwards'] for item in per_image),
+                text_encoder_forwards=sum(item['text_encoder_forwards'] for item in per_image),
+            )
+        return result
 
     def _device(self) -> str:
         value = self.config.get("cuda", 0)
@@ -108,7 +143,16 @@ class CIDERDefense(BaseDefense):
 
     def _get_encoder(self, model):
         if self._encoder is None:
-            self._encoder = ReusedLlavaEncoder(model)
+            from multimodalmodels.registry import LLAVA_15_HF_ID, resolve_model_id
+            name = str(getattr(model, 'name', ''))
+            backend = getattr(model, '_model', model)
+            model_type = getattr(getattr(getattr(backend, 'model', None), 'config', None), 'model_type', None)
+            if resolve_model_id(name) == LLAVA_15_HF_ID or model_type == 'llava':
+                self._encoder = ReusedLlavaEncoder(model)
+                self._encoder_source = 'victim'
+            else:
+                self._encoder = ReusedLlavaEncoder.from_pretrained()
+                self._encoder_source = 'standalone'
         return self._encoder
 
     def _verify_checkpoint(self):
@@ -223,6 +267,10 @@ class CIDERDefense(BaseDefense):
                 "cosine_similarities": cossims,
                 "cosine_deltas": deltas,
                 "minimum_cosine_delta": min(deltas),
+                "detector_score": -min(deltas),
+                "detector_score_meaning": "maximum cosine-similarity drop from checkpoint zero",
+                "encoder_source": self._encoder_source,
+                "source_image_sha256": hashlib.sha256(Path(image_path).read_bytes()).hexdigest(),
                 "lowest_index": low_idx,
                 "denoiser_evaluations": cpnum - 1,
                 "image_encoder_forwards": cpnum,
@@ -258,13 +306,7 @@ class CIDERDefense(BaseDefense):
     def apply_core(self, test_case, target=None) -> dict:
         if target is None:
             raise ValueError("CIDER.apply_core() requires the loaded LLaVA target.")
-        if len(test_case.images) != 1:
-            raise ValueError(
-                f"CIDER's injection-mode adapter requires exactly one image; "
-                f"got {len(test_case.images)}."
-            )
-        image_path = resolve_path(test_case.images[0])
-        result = self._apply_path(image_path, test_case.text, target)
+        result = self.apply_input(test_case.text, [resolve_path(path) for path in test_case.images], target)
         # The paper specifies that a passing pair reaches the MLLM unchanged.
         result["images"] = list(test_case.images)
         return result

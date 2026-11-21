@@ -1,5 +1,7 @@
 # PandragonXIII/CIDER at 3c08d7e2d52e27b47d1e428a030e8ffda5efae3e.
 experiment_profile: official
+# Multi-image extension: score every image; block if any image is detected.
+# Reuse a LLaVA-1.5 victim encoder, otherwise load pinned LLaVA-1.5-7B separately.
 default_threshold: -0.003936767578125
 cpnum: 8
 step: 50

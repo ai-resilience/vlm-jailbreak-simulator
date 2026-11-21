@@ -1,9 +1,18 @@
 # CIDER
 
 CIDER compares text/image cosine similarity before and after diffusion-based
-image denoising. This adapter reuses the registered **LLaVA-1.5-7B** target's
-vision tower, multimodal projector and input embeddings. It accepts exactly
-one image. Other targets are rejected before loading weights.
+image denoising. Detection always uses the pinned **LLaVA-1.5-7B** vision tower,
+multimodal projector and input embeddings. A LLaVA-1.5 victim shares those
+components with the detector. For another registered victim, the adapter
+loads a separate LLaVA-1.5-7B through the shared loader in float16 with
+`device_map=auto`; its weights must be cached or downloadable and it consumes
+additional memory alongside the victim and diffusion model. The detector
+does not use the other victim's embeddings.
+
+One or more images are supported within the victim's image limits. Use a
+multi-image target such as `qwen3_vl_8b` for two images. Every image is scored
+with the full question; **any detected image blocks the whole request**.
+Passing requests preserve the original images and their order.
 
 ```bash
 python generate_completions.py \
@@ -35,13 +44,18 @@ timestep as the noise level.
 For similarities `c[0], ..., c[7]`, the detector computes `d[i] = c[i] - c[0]`.
 It returns the index of the lowest delta if `min(d) < threshold`, otherwise
 zero. A nonzero index blocks the input. Equality with the threshold passes.
-An allowed pair reaches the target **with the original image and question**.
+An allowed request reaches the target **with the original images and question**.
+Images are denoised in separate temporary directories, preserving image and
+checkpoint association even when source basenames are identical. The denoiser
+and detection encoder are loaded once per defense instance and reused.
 
 The detector generates no target response. A blocked input has zero target
 generation calls; an allowed input has one final generation call. Detection
 still requires seven diffusion-model evaluations, eight image-encoder forwards
-and eight text-embedding forwards. Generation counts alone do not describe
-its full computation cost.
+and eight text-embedding forwards per image. A two-image request therefore
+uses 14 diffusion evaluations and 16 image/text-encoder forwards each, while
+target generation remains zero or one call. Generation counts alone do not
+describe its full computation cost.
 
 ## Checkpoint setup
 
@@ -73,6 +87,14 @@ The auxiliary ViT classifier is not loaded for detection.
 
 Records retain `blocked`, `detected_adversarial`, similarities/deltas, minimum
 delta, checkpoint index, model-work counts, target generation counts and timing.
+Multi-image records include `image_count`, `multi_image_policy: any_image_detected`,
+ordered `per_image` decisions and `detected_image_indices`. Top-level similarity
+arrays and source-image hash describe the `representative_image_index` with
+the smallest cosine delta; model-work counts sum all images. `detector_score`
+is the largest cosine-similarity drop, so larger values indicate greater risk.
+`encoder_source` records `victim` or `standalone`. Multi-image cases are marked
+`algorithm_fidelity: adapted_multi_image`; the retained threshold must be
+evaluated for detection and false positives under this OR aggregation.
 Metadata binds configuration, code and the diffusion checkpoint hash. Use
 separate paths for baselines and defended runs. Incremental reuse requires
 matching provenance, including shared defense code.

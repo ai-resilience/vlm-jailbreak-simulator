@@ -31,4 +31,9 @@ https://openaipublic.blob.core.windows.net/diffusion/jul-2021/256x256_diffusion_
 the expected byte length and MD5 follow the reference setup script.
 
 The reference simulator also reuses LLaVA-1.5 for encoding. This integration
-keeps that support restriction and records `paper_reproduction=false`.
+keeps the same detection feature space but can load the pinned LLaVA-1.5-7B
+separately for another victim. Multi-image requests run the retained detector
+per image with the full question and block if any image is detected. Ordered
+image/checkpoint associations, per-image results and aggregate model-work counts
+are recorded. This is a local multi-image extension, marked
+`algorithm_fidelity=adapted_multi_image` and `paper_reproduction=false`.

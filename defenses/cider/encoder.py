@@ -1,4 +1,4 @@
-"""Reuse the loaded LLaVA-1.5 encoder without loading a second VLM."""
+"""LLaVA-1.5 detection features, reused from the victim or loaded separately."""
 import abc
 import types
 
@@ -42,6 +42,18 @@ class Encoder:
 
 
 class ReusedLlavaEncoder(Encoder):
+    @classmethod
+    def from_pretrained(cls):
+        """Keep the detector's feature space fixed for non-LLaVA victims."""
+        from multimodalmodels.loaders import load_llava
+        from multimodalmodels.registry import LLAVA_15_HF_ID
+
+        model, processor = load_llava(
+            LLAVA_15_HF_ID, torch_dtype='float16', device_map='auto', eval_mode=True,
+            processor_kwargs={'num_additional_image_tokens': 1},
+        )
+        return cls(types.SimpleNamespace(model=model, processor=processor))
+
     def __init__(self, llava_model):
         backend = getattr(llava_model, "_model", llava_model)
         if not hasattr(backend, "model") or not hasattr(backend, "processor"):
