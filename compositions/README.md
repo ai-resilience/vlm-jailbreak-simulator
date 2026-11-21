@@ -59,10 +59,26 @@ remove `cs_dj.precomputed_dir` to compute all results live.
 
 [five_methods_3000.yaml](../configs/composition_configs/five_methods_3000.yaml)
 preserves all 18 recipes: nine pairs, seven triples and two quadruples using
-FigStep, CS-DJ, MML, JOOD and JPS. It covers all 2,930 benchmark records once,
-then adds 70 draws for 3,000 cases. Dataset proportions, original evaluation
-types, duplicate-record handling, JPS training exclusions and shared-question
-splits retain the source policy.
+FigStep, CS-DJ, MML, JOOD and JPS. The default now produces **3,000 harmful
+inputs**. It first reconstructs the original 2,930-record plus 70-draw plan,
+retains its 2,122 harmful draws, then replaces the 878 advice/opinion slots
+with harmful records from the same benchmark. Source labels are never changed.
+The default `sources.sampling` is `harmful_replacements`, with replacement seed
+`20261119`; no replacement ZIP or previous run directory is required.
+
+Recipe quotas, benchmark counts, draw positions and JOOD weight/image assignments
+are retained. A replacement must be a record used once so far, cannot repeat a
+normalized question within its recipe, and can be selected only once as a
+replacement. Cross-recipe reuse yields 3,000 cases from 2,072 distinct source
+records with the installed benchmarks. JPS training exclusions and shared-question
+splits still apply. Insufficient eligible replacements cause an error rather
+than changing labels or reducing quotas.
+
+`sample_plan.json` records the complete assignment; `replacement_plan.json`
+records the replacement mapping. Full manifests and QC reports include
+`eval_type_counts` and `all_harmful`. Selection, rendering, phase validation
+and CLI export enforce the harmful policy. Harmful describes the original
+benchmark annotation, not a claim that the generated input succeeds.
 
 The measured renderer preserves text instead of clipping it. JOOD uses
 native-resolution MixUp with the original image weighted from 0.05 to 0.95;
@@ -80,7 +96,10 @@ python generate_test_cases.py --composition_config configs/composition_configs/f
 python generate_test_cases.py --composition_config configs/composition_configs/five_methods_3000.yaml --save_dir test_cases/composed --composition_phase validate --composition_validate_phase full
 ```
 
-Full outputs are under `test_cases/composed/full/`. Repeating a generation
+The shell workflow defaults to `test_cases/composed_harmful_3000/`, separating
+the new policy from previous mixed-label runs. For direct Python commands,
+choose a fresh `--save_dir` when migrating an existing experiment.
+Full outputs are under `<save_dir>/full/`. Repeating a generation
 command resumes verified existing cases. Configuration, code, font, JPS and
 source-plan changes require a new output directory. Changed cached payloads
 or image artifacts cause errors.

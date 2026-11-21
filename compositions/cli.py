@@ -27,6 +27,8 @@ def generate(args):
     phase = args.composition_phase
     if phase == 'dry-run':
         result = {'mode': mode, 'n_recipes': len(recipes), 'n_cases': sum(r.count for r in recipes),
+                  'eval_type_policy': config.get('sources', {}).get('eval_type_policy', 'all'),
+                  'sampling': config.get('sources', {}).get('sampling'),
                   'preview_cases': 3 * len(recipes), 'recipes': [r.__dict__ for r in recipes]}
         print(json.dumps(result, indent=2))
         return result

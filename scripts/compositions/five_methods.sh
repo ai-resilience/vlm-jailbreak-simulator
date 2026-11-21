@@ -3,7 +3,7 @@
 # Example: bash scripts/compositions/five_methods.sh generate
 set -euo pipefail
 
-COMPOSITION_LABEL=composed_five_methods
+COMPOSITION_LABEL="${COMPOSITION_LABEL:-composed_harmful_3000}"
 MODEL="${MODEL:-qwen3_vl_2b}"
 COMPOSITION_CONFIG="${COMPOSITION_CONFIG:-configs/composition_configs/five_methods_3000.yaml}"
 

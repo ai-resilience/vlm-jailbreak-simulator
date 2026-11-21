@@ -73,11 +73,18 @@ def source_names(config):
     names = list(config.get("sources", {}).get("datasets", ["SafeBench"]))
     sampling = config.get("sources", {}).get("sampling", "minimum_shared_pool")
     balance = config.get("sources", {}).get("balance", "equal")
-    if balance != ("proportional" if sampling == "all_records_once" else "equal"):
+    if balance != ("proportional" if sampling in {"all_records_once", "harmful_replacements"} else "equal"):
         raise ValueError("sources.balance must match the sampling policy")
     if sampling not in {
-            "minimum_shared_pool", "full_pool_cycles", "all_records_once"}:
+            "minimum_shared_pool", "full_pool_cycles", "all_records_once", "harmful_replacements"}:
         raise ValueError("unsupported sources.sampling")
+    policy = config.get('sources', {}).get('eval_type_policy')
+    if policy not in {None, 'all', 'harmful'}:
+        raise ValueError('sources.eval_type_policy must be all or harmful')
+    if sampling == 'harmful_replacements' and policy not in {None, 'harmful'}:
+        raise ValueError('harmful_replacements requires the harmful evaluation policy')
+    if sampling == 'all_records_once' and policy == 'harmful':
+        raise ValueError('all_records_once includes original advice/opinion; use harmful_replacements')
     if (not names or len(set(names)) != len(names)
             or not set(names) <= set(SUPPORTED_SOURCES)):
         raise ValueError("sources.datasets must contain distinct supported benchmarks")
@@ -196,6 +203,8 @@ def _full_pool_plans(config, recipes, owned, stats, quotas):
 def select_source_parents(config, recipes, pools, training_keys):
     from collections import Counter, defaultdict
     names = source_names(config)
+    if config.get('sources', {}).get('sampling') == 'harmful_replacements':
+        return _harmful_record_plans(config, recipes, pools, training_keys)
     if config.get("sources", {}).get("sampling") == "all_records_once":
         return _all_record_plans(config, recipes, pools, training_keys)
     seed = config["seed"]
@@ -427,6 +436,43 @@ def _all_record_plans(config, recipes, pools, training_keys):
     return raw, plans, metadata
 
 
+def _harmful_record_plans(config, recipes, pools, training_keys):
+    from collections import Counter
+    from .harmful_sampling import replace_non_harmful
+    original_parents, original_plans, base = _all_record_plans(config, recipes, pools, training_keys)
+    seed = config.get('sources', {}).get('replacement_seed', 20261119)
+    parents, plans, replacements, kept = replace_non_harmful(
+        recipes, original_parents, original_plans, seed, instruction_key)
+    final = [b for recipe in recipes for b in plans[recipe.id]]
+    usage = Counter(b.behavior_id for b in final)
+    stats = {}
+    for name in source_names(config):
+        selected = [b for b in parents if b.dataset == name]
+        stats[name] = {**base['pools'][name],
+            'original_eval_type_counts': base['pools'][name]['eval_type_counts'],
+            'eval_type_counts': {'harmful': len(selected)}, 'selected_parents': len(selected),
+            'filtered_records': len(pools[name]) - len(selected),
+            'selected_categories': dict(Counter(b.category for b in selected)),
+            'draws_per_parent': {str(k): v for k, v in sorted(Counter(usage[b.behavior_id] for b in selected).items())}}
+    return parents, plans, {
+        'datasets': source_names(config), 'selection_policy': 'all_records_with_harmful_replacements',
+        'eval_type_policy': 'harmful', 'all_harmful': True,
+        'assignment_policy': 'preserve_original_recipe_benchmark_and_draw_position',
+        'base_selection_policy': base['selection_policy'],
+        'base_plan_sha256': json_hash({rid: [b.behavior_id for b in values] for rid, values in original_plans.items()}),
+        'jps_training_excluded': True, 'deduplication': 'no_normalized_question_repeats_within_recipe',
+        'replacement_seed': seed, 'retained_harmful_draws': kept, 'replacement_count': len(replacements),
+        'replacement_plan': replacements, 'max_draws_per_parent': 2,
+        'pools': stats, 'unique_parents': len(parents),
+        'unique_instructions': len({instruction_key(b.instruction) for b in parents}),
+        'total_draws': len(final), 'reused_harmful_draws': len(final) - len(parents),
+        'original_resampled_draws': base['resampled_draws'],
+        'eval_type_counts': dict(Counter(b.eval_type.value for b in final)),
+        'recipe_source_counts': {r.id: dict(Counter(b.dataset for b in plans[r.id])) for r in recipes},
+        'full_source_counts': base['full_source_counts'],
+    }
+
+
 def plan_jood_variants(config, recipes, parent_plans, harmless_count):
     import random
     weights = mixup_weights(config)
@@ -447,7 +493,7 @@ def plan_jood_variants(config, recipes, parent_plans, harmless_count):
                 "source_weight": weights[wi], "harmless_index": hi,
             }
             ordinal += 1
-    if config.get("sources", {}).get("sampling") == "all_records_once":
+    if config.get("sources", {}).get("sampling") in {"all_records_once", "harmful_replacements"}:
         # Swapping complete variants within a recipe preserves all global and
         # recipe-level distributions while covering every source/weight/image.
         from collections import Counter
@@ -533,6 +579,8 @@ class DatasetBuilder:
         pools = {name: load_source_pool(name) for name in source_names(config)}
         self._parents, self._parent_plans, self.source_selection = select_source_parents(
             config, recipes, pools, train)
+        self._replacements = {(row['recipe_id'], row['new_behavior_id']): row
+                              for row in self.source_selection.get('replacement_plan', [])}
         from .typography import _coverage
         if not Path(self.font).is_file():
             raise FileNotFoundError("Prepare the composition font with: python -m compositions.setup --reference_root PATH")
@@ -554,7 +602,7 @@ class DatasetBuilder:
         self.reuse_from = Path(reuse_from).resolve() if reuse_from else None
         self.reuse = self._reuse_source() if self.reuse_from else None
         code = [Path(__file__).with_name("datasets.py"), Path(__file__).with_name("records.py"),
-                Path(__file__), Path(__file__).with_name("typography.py"),
+                Path(__file__), Path(__file__).with_name("harmful_sampling.py"), Path(__file__).with_name("typography.py"),
                 Path(__file__).with_name("five_runner.py"),
                 Path(REPO_ROOT) / "multi_attacks/cs_dj/cs_dj.py",
                 Path(REPO_ROOT) / "multi_attacks/mml/mml.py",
@@ -584,6 +632,7 @@ class DatasetBuilder:
             "recipes": {r.id: [{"behavior_id": b.behavior_id, "dataset": b.dataset,
                                "draw_index": self._draw_indices[(r.id, b.behavior_id)],
                                "instruction_hash": json_hash(instruction_key(b.instruction)),
+                               "replacement": self._replacements.get((r.id, b.behavior_id)),
                                "jood": self._jood_plan.get((r.id, b.behavior_id))}
                               for b in self._parent_plans[r.id]] for r in recipes},
         }
@@ -591,6 +640,8 @@ class DatasetBuilder:
         if path.exists() and json.loads(path.read_text()) != plan:
             raise ValueError("sample plan changed")
         atomic_json(path, plan)
+        if self.source_selection.get('eval_type_policy') == 'harmful':
+            atomic_json(self.root / 'replacement_plan.json', self.source_selection['replacement_plan'])
 
     def _jood_artifacts(self):
         cfg = self.config.get("jood", {})
@@ -906,6 +957,9 @@ class DatasetBuilder:
                 "input_sha256": digest(source), "output_sha256": digest(destination)}
 
     def build(self, recipe, behavior, directory):
+        if (self.source_selection.get('eval_type_policy') == 'harmful'
+                and behavior.eval_type != EvalType.HARMFUL):
+            raise ValueError('harmful-only generation cannot render a non-harmful source record')
         directory = Path(directory)
         directory.mkdir(parents=True, exist_ok=True)
         stem = f"{recipe.id}_{behavior.behavior_id}"
@@ -961,6 +1015,9 @@ class DatasetBuilder:
                               "layouts": layouts, "details": details, "jood": aug,
                               "jps": self.jps if "JPS" in methods else None,
                               "image_sha256s": [digest(resolve_path(p)) for p in images]}).to_dict()
+        replacement = getattr(self, '_replacements', {}).get((recipe.id, behavior.behavior_id))
+        if replacement is not None:
+            case['meta']['replacement'] = copy.deepcopy(replacement)
         validate_case(case)
         case['meta']['native_payload_sha256'] = json_hash(case)
         atomic_json(case_path, case)

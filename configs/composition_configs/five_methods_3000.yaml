@@ -1,4 +1,4 @@
-# Cover every source record once, then add 70 draws; one recipe per input.
+# Keep harmful draws; replace advice/opinion slots with harmful records from the same benchmark.
 mode: five_methods
 name: five_methods_3000
 seed: 20261104
@@ -155,4 +155,6 @@ sources:
   - HADES
   - MM-SafetyBench
   balance: proportional
-  sampling: all_records_once
+  sampling: harmful_replacements
+  eval_type_policy: harmful
+  replacement_seed: 20261119

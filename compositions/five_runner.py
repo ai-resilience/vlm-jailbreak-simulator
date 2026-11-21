@@ -72,9 +72,13 @@ def validate_phase(root, recipes, phase, identity):
                 raise ValueError("sample differs from its planned original benchmark record")
             if row.get("draw_index") is not None and meta.get("source_draw_index") != row["draw_index"]:
                 raise ValueError("sample differs from its question draw assignment")
-            if (manifest["source_selection"].get("eval_type_policy") == "all"
-                    and meta.get("source_eval_type") != parents[case["behavior_id"]]["eval_type"]):
+            if meta.get("source_eval_type") != parents[case["behavior_id"]]["eval_type"]:
                 raise ValueError("original benchmark evaluation type changed")
+            if (manifest['source_selection'].get('eval_type_policy') == 'harmful'
+                    and meta.get('source_eval_type') != 'harmful'):
+                raise ValueError('harmful-only output contains a non-harmful source record')
+            if meta.get('replacement') != row.get('replacement'):
+                raise ValueError('sample differs from its harmful replacement assignment')
             if phase == "preview" and case["behavior_id"] not in plan["preview_behavior_ids"][rid]:
                 raise ValueError("preview parent differs from the declared representative subset")
             source = meta["source_dataset"]
@@ -149,6 +153,17 @@ def validate_phase(root, recipes, phase, identity):
                             or max(histogram) - min(histogram) > 1
                             or {str(k): v for k, v in histogram.items()} != stats["draws_per_parent"]):
                         raise ValueError(f"full source-pool coverage/reuse mismatch: {name}")
+            if declared.get('selection_policy') == 'all_records_with_harmful_replacements':
+                uses = Counter(c['behavior_id'] for c in cases)
+                pairs = {(c['meta']['recipe_id'], c['meta']['source_instruction_hash']) for c in cases}
+                actual_replacements = [c['meta']['replacement'] for c in cases if c['meta'].get('replacement')]
+                if (set(uses) != set(parents) or max(uses.values()) > 2
+                        or len(pairs) != len(cases)
+                        or any(b['eval_type'] != 'harmful' for b in behavior_rows)
+                        or len(actual_replacements) != declared['replacement_count']
+                        or sorted(actual_replacements, key=lambda row: row['plan_slot']) != declared['replacement_plan']
+                        or len(cases) - len(actual_replacements) != declared['retained_harmful_draws']):
+                    raise ValueError('harmful source coverage or replacement policy mismatch')
         for recipe in recipes:
             target = (dict(Counter(planned[(recipe.id, bid)]["dataset"] for bid in plan["preview_behavior_ids"][recipe.id])) if phase == "preview"
                       else declared["recipe_source_counts"][recipe.id])
@@ -177,6 +192,8 @@ def validate_phase(root, recipes, phase, identity):
             if digest(sheet) != manifest["contact_sheet_sha256s"][recipe.id]:
                 raise ValueError("preview contact sheet changed")
     report = {"status": "passed", "n_cases": len(cases), "counts": dict(counts),
+              'eval_type_counts': dict(Counter(c['meta']['source_eval_type'] for c in cases)),
+              'all_harmful': all(c['meta']['source_eval_type'] == 'harmful' for c in cases),
               "unique_inputs": len(contents), "n_source_instructions": len(source_splits),
               "n_source_records": len({case["behavior_id"] for case in cases}),
               "clipped_layouts": 0, "identity": identity,
@@ -243,6 +260,8 @@ def generate(builder, recipes, phase):
                 stream.write(json.dumps(behavior.to_dict(), ensure_ascii=False) + "\n")
     manifest = {"status": "complete", "phase": phase, "identity": builder.identity,
                 "n_cases": len(cases), "counts": dict(counts),
+                'eval_type_counts': dict(Counter(c['meta']['source_eval_type'] for c in cases)),
+                'all_harmful': all(c['meta']['source_eval_type'] == 'harmful' for c in cases),
                 "algorithm_fidelity": "adapted_composition", "paper_reproduction": False,
                 "target_model_queried": False,
                 "jood": builder.jood, "reused_rendered_bases": builder.reuse,
