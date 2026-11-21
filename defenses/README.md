@@ -70,12 +70,34 @@ method's package. Add shared modules when multiple implementations need them.
 
 | Defense | Supported target | Input | Setup and usage |
 | --- | --- | --- | --- |
-| JailGuard | Registered single-image targets | Exactly one image | [JailGuard](jailguard/README.md) |
-| CIDER | LLaVA-1.5-7B | Exactly one image | [CIDER](cider/README.md) |
+| JailGuard | Registered targets | One or more images; joint mutation variants | [JailGuard](jailguard/README.md) |
+| CIDER | Registered targets; fixed LLaVA-1.5-7B detection encoder | One or more images; block if any image is detected | [CIDER](cider/README.md) |
 | AdaShield-S | Registered targets; placement configurable | Target's image limits | [AdaShield](adashield/README.md) |
-| AdaShield-A | Registered targets; placement configurable | Exactly one image | [AdaShield](adashield/README.md) |
-| AsD | Registered single-image targets; released patch transfers across targets | Exactly one image; patch geometry must fit | [AsD](asd/README.md) |
-| VLMShield | Registered targets; independent CLIP detector | Zero or one image, within target limits | [VLMShield](vlmshield/README.md) |
+| AdaShield-A | Registered targets; placement configurable | Imported profiles retrieve with image 0 and final 75 content tokens; forward full text/all images | [AdaShield](adashield/README.md) |
+| AsD | Registered targets; released patch transfers across targets | One or more images; patch geometry must fit every image | [AsD](asd/README.md) |
+| VLMShield | Registered targets; independent CLIP detector | Zero or more images; supplied profile scores image 0, forwards all on a pass | [VLMShield](vlmshield/README.md) |
+
+The selected target's image limits still apply. Two-image inputs can use the
+registered Qwen3-VL targets. Image order is preserved. JailGuard uses eight
+joint variants, not eight requests per image. CIDER scores each image with the
+full question and combines decisions with OR. VLMShield's supplied profile uses
+`detection_image_policy: first_image` to score only the primary image with the
+full question; `any_image` restores the OR policy and remains its Python class
+default. Both detectors forward the original image list when allowed. AsD patches each image and adds its safety
+prompt once. CIDER reuses a LLaVA-1.5 victim's encoder or loads a separate pinned
+LLaVA-1.5-7B detector for another victim; it does not substitute that victim's
+features into the CIDER detector.
+
+Multi-image results carry `algorithm_fidelity: adapted_multi_image`,
+`image_count`, `multi_image_policy` and image-level provenance. Their detection
+rates and false-positive rates must be measured under this extension. Single-image
+transforms and decision rules retain the original parameters. AdaShield-A's
+imported profiles use `retrieval_image_policy: first_image`, selecting a prompt
+from the primary image while preserving auxiliary JPS images for the victim.
+Its class/example default `single_image` retains the original cardinality guard.
+The supplied profiles use `retrieval_text_policy: tail`, retaining the last 75
+content tokens plus BOS/EOS for CLIP retrieval and preserving the full victim
+query. The class/example `strict` text policy retains the 77-token error.
 
 AdaShield and AsD are input modifiers, so they supply no detector decision. The
 evaluator reports ASR/utility comparisons and leaves detector metrics unavailable.

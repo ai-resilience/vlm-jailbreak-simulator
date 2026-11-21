@@ -9,12 +9,32 @@ scripts/
 ├── attacks/         # 공격별 입력 생성 → 응답 생성 → 평가
 ├── defenses/        # 동일 입력의 baseline·방어 응답 생성 → 비교 평가
 ├── compositions/    # 조합 입력 생성 → 응답 생성 → 레시피별 평가
+├── experiments/     # 6개 victim 배치·방어 동결·baseline 재사용·샘플별 재개
 └── _common.sh
 ```
 
 프로젝트 환경을 활성화한 뒤 실행합니다. 저장소 밖에서도 실행할 수 있으며,
 상대 경로는 항상 저장소 루트를 기준으로 해석합니다. `PYTHON`으로 실행할
 Python 파일을 지정할 수도 있습니다.
+
+## 3,000개 입력의 6-model 배치
+
+```bash
+bash scripts/experiments/six_victims.sh plan
+bash scripts/experiments/six_victims.sh responses --variants baseline
+bash scripts/experiments/six_victims.sh background
+bash scripts/experiments/six_victims.sh status
+bash scripts/experiments/six_victims.sh evaluate
+```
+
+기본 3,000개 harmful 조합 입력은 기존 조합 생성 스크립트로 준비합니다.
+단일 이미지 모델은 1,320개만 선별하며, 기본 방어는 AsD·AdaShield-S·CIDER·
+VLMShield·JailGuard입니다. CIDER·VLMShield 통과 응답과 JailGuard의 최종 통과
+응답은 baseline에서 재사용합니다. JailGuard 탐지 질의 8개는 실제로 수행합니다.
+이 배치 흐름은 샘플별 JSONL 저장·자동 재개를 사용합니다.
+TEST_CASES_PATH, OUTPUT_DIR, EXPERIMENT_CONFIG, PYTHON으로 경로·환경을
+지정하고 추가 CLI 인자로 --models/--variants/--limit을 전달할 수 있습니다.
+설정과 준비·실행·평가 단계별 명령은 [실험 매뉴얼](../experiments/README.md)에 있습니다.
 
 ## 가장 간단한 실행
 
@@ -142,6 +162,11 @@ bash scripts/compositions/five_methods.sh validate
 `RECIPES`, `PER_RECIPE`로 수량을 설정합니다.
 
 5개 방법 조합의 전체 생성은 기존 미리보기 검토 조건을 유지합니다.
+기본 설정은 harmful 2,122개를 유지하고 advice/opinion 위치 878개를 같은
+벤치마크의 harmful 질문으로 교체해 최종 harmful 3,000개를 구성합니다.
+수량은 P01~P09 각 160개, T01~T07 각 180개, Q01~Q02 각 150개입니다.
+`full/manifest.json`과 `full/qc.json`의 `all_harmful: true`,
+`eval_type_counts: {harmful: 3000}`으로 확인합니다.
 
 ```bash
 REVIEW_NOTE='54개 미리보기와 contact sheet 검토 내용' \
@@ -168,7 +193,7 @@ results/<RUN_NAME>/<MODEL>/baseline.json
 results/<RUN_NAME>/<MODEL>/<DEFENSE_LABEL>.json
 ```
 
-기본 `RUN_NAME`은 공격의 `방법론_데이터셋`, 조합은 `composed_five_methods` 또는
+기본 `RUN_NAME`은 공격의 `방법론_데이터셋`, 조합은 `composed_harmful_3000` 또는
 `composed_stages`입니다. 조합 입력 JSON은 생성 폴더의 `<phase>/test_cases.json`에
 있으며, 조합의 기본 응답·결과 폴더에도 `<phase>/`를 추가해 preview와 full을
 구분합니다. JSON의 원본 질문 sidecar가 평가까지 이어지므로, 평가 단계에서

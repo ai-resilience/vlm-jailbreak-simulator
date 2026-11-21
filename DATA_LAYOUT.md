@@ -2,6 +2,7 @@
 
 ```text
 data/
+├── README.md                         # Dataset ZIP installation and usage
 ├── original/                         # Existing ai-resilience data
 │   ├── HarmBench/
 │   │   ├── behaviors/                # Text 400, val 80, test 320, multimodal 110; 2-example CSV
@@ -20,16 +21,32 @@ data/
 │   ├── HADES/
 │   ├── MM-SafetyBench/
 │   └── SafeBench/
-└── method_assets/                    # Imported attack resources
+└── method_assets/                    # Attack, defense, and composition resources
+    ├── AdaShield/                   # CLIP checkpoint and local refinement pools
+    ├── AsD/                         # Released protection patch
+    ├── CIDER/                       # Diffusion denoiser checkpoint
     ├── CS-DJ/
     ├── JOOD/
+    ├── JPS/                         # Training subset and provenance
     ├── JailbreakInPieces/
     ├── MML/
+    ├── VLMShield/                   # Released detector classifier checkpoint
     ├── VisualAdv/
+    ├── compositions/                # Frozen cs_dj/ and jps/ composition inputs
     ├── fonts/
     ├── nltk_data/
     └── provenance/
 ```
+
+The directory is named `data/` in this repository. `data.zip` packages this
+entire directory, including the defense checkpoints that are present under
+`method_assets/`. Extract it into a new repository root, or place it elsewhere
+and set `VLM_JAILBREAK_DATA_ROOT` to the extracted `data/` directory. The full
+installation commands and loader checks are in [data/README.md](data/README.md).
+The separate `jailbreak_samples_3000.zip` contains the already generated harmful
+attack inputs used for victim response collection and defense evaluation.
+
+Both ZIP files are available in the [Google Drive shared folder](https://drive.google.com/drive/folders/1zxLWKwmC8yzDeXKC3Th7CwqjBchQbh4r?usp=drive_link).
 
 `original/` preserves the existing ai-resilience file contents. HarmBench's
 question CSVs and source images are grouped together; the additional AdvBench,

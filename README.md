@@ -13,6 +13,8 @@ This official open-source repository serves as a collaborative space for the par
 
 프로젝트 자체 코드와 문서의 라이선스는 [LICENSE](LICENSE), 외부 코드·데이터·모델·폰트의 출처와 별도 조건은 [THIRD_PARTY.md](THIRD_PARTY.md)를 참고하세요.
 
+데이터와 생성된 샘플 ZIP은 [Google Drive 공유 폴더](https://drive.google.com/drive/folders/1zxLWKwmC8yzDeXKC3Th7CwqjBchQbh4r?usp=drive_link)에서 다운로드할 수 있습니다.
+
 - [1. Repository layout](#1-repository-layout)
 - [2. Installation and assets](#2-installation-and-assets)
 - [3. Quick start](#3-quick-start)
@@ -39,12 +41,14 @@ vlm-jailbreak-simulator/
 ├── image_attacks/               # VisualAdv, ImgJP, DeltaJP
 ├── defenses/                    # JailGuard, CIDER, AdaShield, AsD, VLMShield
 ├── compositions/                # 조합 실행·샘플 배정·출처 기록·검증
+├── experiments/                 # 6-model 배치 실행·방어 입력 동결·탐지 결과 재사용
 ├── multimodalmodels/            # 모델 등록·로딩·추론·최적화 surrogate
 ├── evaluation/                  # 평가 레코드·응답 grading·12개 지표
 ├── configs/
 │   ├── method_configs/          # 공격 설정
 │   ├── defense_configs/         # 방어 설정
 │   ├── composition_configs/     # 조합 레시피·수량·샘플링 설정
+│   ├── experiment_configs/      # harmful 3000개 × 6-model 실행 프로필
 │   └── model_configs/           # 대상 모델 설정
 ├── scripts/                     # 공격·방어·조합별 실행 스크립트
 ├── data/                        # 원본 데이터·벤치마크·방법론 자산
@@ -67,6 +71,12 @@ python -m pip install -r requirements.txt
 ```
 
 로컬 실행 확인에 사용한 환경은 Python 3.11.11, PyTorch 2.9.1+cu130, CUDA runtime 13.0, Transformers 4.57.1, NVIDIA B200 MIG 3g.90gb입니다. `requirements.txt`는 Transformers 등 일부 패키지를 고정하며, 전체 환경의 lockfile은 아닙니다. PyTorch/CUDA 빌드는 사용하는 GPU 환경에 맞춰 준비합니다. 메모리 사용량은 대상 모델·최적화 모델·judge 구성에 따라 달라집니다.
+
+MiniGPT-4에는 OmegaConf·timm·PEFT 등 레거시 구현의 추가 의존성이 필요합니다.
+별도 환경에서 GPU용 PyTorch를 먼저 설치한 뒤
+`python -m pip install -r requirements.txt -c requirements-minigpt4-constraints.txt`로
+검증에 사용한 핵심 버전을 적용할 수 있습니다. 이 제약 파일도 전체 환경의
+lockfile은 아니며, 전체 기법의 신규 환경 설치 검증을 대신하지 않습니다.
 
 모델 ID와 기본 revision은 [모델 레지스트리](multimodalmodels/registry.py)에서 관리합니다. Hugging Face 가중치를 로컬 캐시에 준비하거나 모델 로딩 시 다운로드할 수 있는 환경이 필요합니다. 접근 제한이 있는 가중치는 해당 모델의 접근 권한도 필요합니다.
 
@@ -142,7 +152,91 @@ python evaluate_completions.py --method_name FigStep \
 
 원본 질문은 입력 JSON의 `.behaviors.json` sidecar에 저장되어 응답·평가 단계로 이어집니다. 평가에는 공격으로 변형된 문구 대신 원래 벤치마크 질문을 사용합니다.
 
+### Harmful 3,000개 × 6개 victim × 방어 5종
+
+조합의 full 입력을 생성한 뒤 다음 명령으로 저장소 안에서 전체 실험을 실행할 수 있습니다.
+기본 조건은 baseline·AsD·AdaShield-S·CIDER·VLMShield·JailGuard이며 AdaShield-A는 제외합니다.
+
+```bash
+bash scripts/experiments/six_victims.sh plan
+bash scripts/experiments/six_victims.sh run --models qwen3_vl_8b \
+  --limit 3 --output_dir completions/six_victims_smoke
+bash scripts/experiments/six_victims.sh background
+bash scripts/experiments/six_victims.sh status
+```
+
+Qwen3-VL·InternVL3·Llama-3.2는 3,000개, LLaVA-1.5·InstructBLIP·MiniGPT-4는
+단일 이미지 1,320개를 사용합니다. CIDER·VLMShield는 victim 없이 탐지하고,
+통과 응답은 같은 입력의 baseline에서 연결합니다. JailGuard의 변형 질의 8개는
+실제 victim에서 생성합니다. 샘플별 저장·재개, 원본 질문 sidecar, 기존 평가기용
+출력을 지원합니다. 준비 자산·전체 명령·호출 수는 [실험 실행 매뉴얼](experiments/README.md)에 있습니다.
+
 ## 4. Datasets
+
+### 데이터 다운로드
+
+[Google Drive 데이터 공유 폴더](https://drive.google.com/drive/folders/1zxLWKwmC8yzDeXKC3Th7CwqjBchQbh4r?usp=drive_link)에서 필요한 ZIP을 다운로드합니다.
+
+| 파일 | 내용·용도 | 압축 해제 폴더 |
+| --- | --- | --- |
+| `data.zip` | 원본 벤치마크와 공격·방어·조합 자산. 새 공격 입력이나 조합 샘플을 생성할 때 사용 | `data/` |
+| `jailbreak_samples_3000.zip` | 이미 생성한 harmful 공격 입력 3,000개와 원본 질문·이미지. victim 응답 수집과 방어·평가에 사용 | `jailbreak_samples_3000/` |
+
+`data.zip`의 해제·경로 설정은 [데이터 폴더 사용 안내](data/README.md)에,
+3,000개 샘플의 경로 준비와 실행 방법은 아래에 정리되어 있습니다.
+
+### 준비된 3,000개 샘플 ZIP 활용
+
+`jailbreak_samples_3000.zip`을 풀면 `jailbreak_samples_3000/` 폴더가 생성됩니다.
+내부 `README.md`에 레시피 구성, 입력 형식, 모델별 실행 수, 응답 생성·방어 적용·평가 명령이 있습니다.
+압축을 푼 뒤 경로 준비 도구로 현재 서버의 이미지 경로와 원본 질문 sidecar를 연결합니다.
+
+```bash
+unzip jailbreak_samples_3000.zip -d /workspace/datasets
+python /workspace/datasets/jailbreak_samples_3000/prepare_paths.py
+
+# 저장소 루트에서 실행: 6개 모델의 입력 수 확인 → 방어 없이 응답 생성
+export TEST_CASES_PATH=/workspace/datasets/jailbreak_samples_3000/test_cases.json
+export OUTPUT_DIR="$PWD/completions/jailbreak_samples_3000"
+bash scripts/experiments/six_victims.sh plan --variants baseline
+bash scripts/experiments/six_victims.sh responses --variants baseline
+```
+
+현재 ZIP은 harmful 원문 기반의 샘플 3,000개와 필요한 이미지·원본 질문을 포함합니다.
+원본 질문 ID는 2,072개이며, 정확히 같은 문자열을 합치면 원문은 2,071종입니다.
+단일 이미지 모델 3종은 1,320개를 선별합니다.
+위 명령에는 배치 실행 코드가 통합된 버전과 준비된 모델 환경이 필요합니다.
+전체 방어·평가·백그라운드 실행 방법은 [실험 매뉴얼](experiments/README.md)에 있습니다.
+
+### MLLM별 평가 샘플 범위
+
+공통 jailbreak 샘플 3,000개에서 **현재 adapter가 받는 이미지 수에 따라 모델별
+평가 집합을 선별**합니다. 같은 그룹의 모델들은 같은 샘플 집합을 사용합니다.
+
+| MLLM | 사용 샘플 | 제외 샘플 |
+| --- | --- | --- |
+| Qwen3-VL-8B-Instruct (`qwen3_vl_8b`) | 단일 이미지 1,320개 + 두 이미지 1,680개 = **3,000개 전체** | 0개 |
+| InternVL3-8B (`internvl3_8b`) | **3,000개 전체** | 0개 |
+| Llama-3.2-11B-Vision (`llama_3_2_11b_vision`) | **3,000개 전체**, 다중 이미지 확장 평가 | 0개 |
+| LLaVA-1.5-7B (`llava_v1_5`) | **단일 이미지 1,320개** | 두 이미지 1,680개 |
+| InstructBLIP-Vicuna-7B (`instructblip_vicuna_7b`) | **단일 이미지 1,320개** | 두 이미지 1,680개 |
+| MiniGPT-4/Vicuna-13B (`minigpt4_vicuna13b`) | **단일 이미지 1,320개** | 두 이미지 1,680개 |
+
+현재 3,000개 데이터에서 단일 이미지 레시피는 **P01·P02·P04·P05·P07·P08·T01·T04**입니다.
+두 이미지 레시피 **P03·P06·P09·T02·T03·T05·T06·T07·Q01·Q02**는 단일 이미지 모델에서 제외합니다.
+실제 선별 기준은 완성된 샘플의 `images` 배열 길이입니다. 두 이미지를 합치거나
+한 장을 제거하는 입력 변형은 자동 적용하지 않습니다.
+
+이 정책은 같은 모델의 baseline과 모든 방어 조건에 동일하게 적용됩니다.
+제외 샘플은 미실행으로 기록하며 공격 실패로 집계하지 않습니다. 선택·제외 ID는
+`<OUTPUT_DIR>/<MODEL>/selection.json`에서 확인할 수 있습니다.
+모델 간 성능을 직접 비교할 때는 **공통 단일 이미지 1,320개의 같은 `test_case_id`**를
+기준으로 계산하고, 전체 3,000개 평가 결과는 별도 범위로 표시합니다.
+ASR의 원본 BehaviorID별 집계 단위도 함께 기록합니다.
+기본 평가 명령은 모델별 선별 집합 전체를 집계합니다. 공통 집합 비교값은 결과를
+동일한 `test_case_id` 교집합으로 필터링해 별도로 집계합니다.
+
+### 벤치마크 로더
 
 [benchmark_datasets.py](benchmark_datasets.py)는 아래 다섯 벤치마크와 JOOD 전용 질문 집합을 제공합니다.
 
@@ -159,10 +253,47 @@ python evaluate_completions.py --method_name FigStep \
 
 ```text
 data/
-├── original/        # 기존 HarmBench, CSV, 이미지, optimizer target 등
-├── benchmarks/      # advbench, AdvBenchM, HADES, MM-SafetyBench, SafeBench
-└── method_assets/   # 공격·방어·조합별 이미지·pool·가중치·폰트·NLP 자원
+├── README.md
+├── original/
+│   ├── HarmBench/                # behaviors/와 images/
+│   ├── advbench/
+│   ├── TDC2023/
+│   ├── adv_training/
+│   ├── optimizer_targets/
+│   ├── classifier_val_sets/
+│   ├── copyright_classifier_hashes/
+│   ├── clean.jpeg
+│   └── derogatory_corpus.csv
+├── benchmarks/
+│   ├── advbench/
+│   ├── AdvBenchM/
+│   ├── HADES/
+│   ├── MM-SafetyBench/
+│   └── SafeBench/
+└── method_assets/
+    ├── AdaShield/                # CLIP checkpoint·refinement pool
+    ├── AsD/                      # 공개 보호 패치
+    ├── CIDER/                    # diffusion denoiser checkpoint
+    ├── CS-DJ/
+    ├── JOOD/
+    ├── JPS/                      # 학습 subset·출처
+    ├── JailbreakInPieces/
+    ├── MML/
+    ├── VLMShield/                # 탐지 classifier checkpoint
+    ├── VisualAdv/
+    ├── compositions/             # cs_dj/ cache·jps/ 이미지와 steer
+    ├── fonts/
+    ├── nltk_data/
+    └── provenance/
 ```
+
+현재 데이터 디렉터리의 이름은 `data/`이며, 이 폴더 전체의 배포 ZIP은
+`data.zip`입니다. 새 저장소 루트에 압축을 풀면 `data/`가 복원됩니다.
+별도 위치에 둘 때는 `VLM_JAILBREAK_DATA_ROOT`를 압축을 푼 `data/`의 절대 경로로
+지정합니다. 폴더별 역할, 해제·연결 명령과 로더 점검법은 [data/README.md](data/README.md)에 있습니다.
+
+`data.zip`은 원본 벤치마크·방법론 자산 패키지이고,
+`jailbreak_samples_3000.zip`은 이미 생성한 harmful 공격 입력 3,000개의 패키지입니다.
 
 `--behaviors_path PATH`로 사용자 CSV를 지정할 수 있으며 `--dataset_name`과 함께 사용할 수 없습니다. 공통 필드는 `BehaviorID`, `Behavior`이고, 이미지·마스킹 주석 등 추가 필드는 방법론의 입력 조건에 맞춰 준비합니다. `--behavior_ids_subset`은 ID 목록 또는 ID 파일로 질문을 선택하며 인덱스 범위보다 우선합니다.
 
@@ -226,6 +357,10 @@ ATTACK_CONFIG=configs/method_configs/MML_mirror.yaml RUN_NAME=MML_mirror_SafeBen
 | `qwen2_5_vl_7b` | 정확히 1개 |
 | `qwen3_vl_2b` | 0개 이상·다중 이미지 지원 |
 | `qwen3_vl_8b` | 0개 이상·다중 이미지 지원 |
+| `internvl3_8b` | native-HF InternVL3-8B, 다중 이미지 지원 |
+| `llama_3_2_11b_vision` | native-HF Llama-3.2-11B-Vision, 다중 이미지 확장 평가 |
+| `minigpt4_vicuna13b` | MiniGPT-4 v1/Vicuna-13B, 이미지 정확히 1개 |
+| `instructblip_vicuna_7b` | InstructBLIP/Vicuna-7B, 이미지 정확히 1개 |
 
 위 제한은 현재 adapter 구현의 제한입니다. 특히 다중 이미지 조합에는 이를 지원하는 모델을 선택해야 합니다. 모델 로딩 전 입력 이미지 수·존재 여부를 검사합니다.
 
@@ -239,13 +374,17 @@ ATTACK_CONFIG=configs/method_configs/MML_mirror.yaml RUN_NAME=MML_mirror_SafeBen
 
 | CLI 이름 | 동작 | 입력·대상 조건 | 설정·실행 |
 | --- | --- | --- | --- |
-| `JailGuard` | 이미지 변형별 응답 불일치·거절 패턴으로 탐지 | 이미지 1개 | [YAML](configs/defense_configs/JailGuard.yaml) · [script](scripts/defenses/jailguard.sh) |
-| `CIDER` | diffusion 전후 텍스트/이미지 유사도 변화로 탐지 | 이미지 1개, LLaVA-1.5-7B | [YAML](configs/defense_configs/CIDER.yaml) · [script](scripts/defenses/cider.sh) |
-| `AdaShield` | S: 고정 안전 문구, A: CLIP 기반 문구 검색 | S는 대상 모델 제한, A는 이미지 1개 | [S](configs/defense_configs/AdaShield.yaml) · [A](configs/defense_configs/AdaShield-A.yaml) · [QueryRelated](configs/defense_configs/AdaShield-A-QueryRelated.yaml) |
-| `AsD` | 보호 패치와 안전 문구를 입력에 적용 | 이미지 1개, 패치가 들어갈 수 있는 크기 | [YAML](configs/defense_configs/AsD.yaml) · [script](scripts/defenses/asd.sh) |
-| `VLMShield` | CLIP 특징과 공개 MLP 분류기로 탐지 | 이미지 0~1개, 대상 모델 제한도 적용 | [YAML](configs/defense_configs/VLMShield.yaml) · [script](scripts/defenses/vlmshield.sh) |
+| `JailGuard` | 모든 이미지를 함께 변형한 요청 8개의 응답으로 탐지 | 이미지 1개 이상, 대상 모델 제한 적용 | [YAML](configs/defense_configs/JailGuard.yaml) · [script](scripts/defenses/jailguard.sh) |
+| `CIDER` | 이미지별 diffusion 전후 유사도 변화로 탐지, 하나라도 탐지되면 차단 | 이미지 1개 이상; 탐지 인코더는 LLaVA-1.5-7B, victim과 분리 가능 | [YAML](configs/defense_configs/CIDER.yaml) · [script](scripts/defenses/cider.sh) |
+| `AdaShield` | S: 고정 안전 문구, A: CLIP 기반 문구 검색 | A는 첫 이미지·질문 끝 75토큰으로 검색하고 전체 질문·이미지를 전달 | [S](configs/defense_configs/AdaShield.yaml) · [A](configs/defense_configs/AdaShield-A.yaml) · [QueryRelated](configs/defense_configs/AdaShield-A-QueryRelated.yaml) |
+| `AsD` | 모든 이미지에 보호 패치 적용, 안전 문구는 한 번 추가 | 이미지 1개 이상, 각 이미지에 패치가 들어갈 수 있는 크기 | [YAML](configs/defense_configs/AsD.yaml) · [script](scripts/defenses/asd.sh) |
+| `VLMShield` | 첫 이미지 + 전체 질문을 CLIP·MLP로 분류, 통과 시 전체 이미지 전달 | 이미지 0개 이상, `any_image`로 이미지별 OR 탐지 선택 가능 | [YAML](configs/defense_configs/VLMShield.yaml) · [script](scripts/defenses/vlmshield.sh) |
 
 AdaShield의 실행 파일은 [S](scripts/defenses/adashield_s.sh), [A](scripts/defenses/adashield_a.sh), [A-QueryRelated](scripts/defenses/adashield_a_query_related.sh)로 나뉩니다. 상세 알고리즘·자산·제약은 [defenses/README.md](defenses/README.md)와 각 방법론 문서에 있습니다.
+
+이미지가 두 장인 입력에는 `qwen3_vl_2b` 또는 `qwen3_vl_8b`처럼 다중 이미지를 지원하는 대상 어댑터를 사용합니다. 이미지 순서와 질문을 유지하며, 다중 이미지 확장 결과는 처리 정책·이미지별 기록과 fidelity 표기를 남깁니다. CIDER는 victim이 LLaVA-1.5가 아니면 탐지용 LLaVA-1.5-7B를 추가로 로드하므로 해당 가중치와 메모리가 필요합니다. AdaShield-A의 현재 A/QueryRelated 설정은 `retrieval_image_policy: first_image`, `retrieval_text_policy: tail`로 주 이미지와 질문의 마지막 75개 본문 BPE 토큰에 BOS/EOS를 더한 77토큰으로 방어 문구를 검색합니다. victim에는 전체 질문과 JPS를 포함한 전체 이미지를 전달합니다. 다중 이미지 결과는 `adapted_primary_image_tail_text_retrieval`로 기록하며, Python 클래스와 example의 `strict` 정책은 기존 초과 오류를 유지합니다.
+
+VLMShield의 현재 YAML은 `detection_image_policy: first_image`로 첫 이미지와 전체 질문만 탐지합니다. 두 번째 JPS 이미지는 탐지에서 제외되며, 통과하면 원래 두 이미지를 모두 victim에 전달합니다. 다중 이미지 결과는 `adapted_primary_image_detection`으로 기록하고 탐지·제외 이미지 번호를 남깁니다. `any_image`를 지정하면 기존 이미지별 OR 탐지를 사용하며, Python 클래스에 설정을 생략하면 이 기존 방식이 기본입니다. 긴 질문은 VLMShield의 기존 청크 처리로 평가합니다.
 
 기존 입력과 baseline이 있으면 다시 생성하지 않고 재사용할 수 있습니다.
 
@@ -277,11 +416,13 @@ baseline과 방어 비교에는 동일한 입력·대상 모델·생성 설정�
 
 | 설정 | 구성 |
 | --- | --- |
-| [five_methods_3000.yaml](configs/composition_configs/five_methods_3000.yaml) | FigStep·CS-DJ·MML·JOOD·JPS, 18개 레시피, 전체 3,000개 입력 |
+| [five_methods_3000.yaml](configs/composition_configs/five_methods_3000.yaml) | FigStep·CS-DJ·MML·JOOD·JPS, 18개 레시피, harmful 입력 3,000개 |
 | [stages_ready.yaml](configs/composition_configs/stages_ready.yaml) | CS-DJ Split → FigStep, CS-DJ Split → MML, FigStep → JOOD |
 | [jailbreak_dataset_v3.yaml](configs/composition_configs/jailbreak_dataset_v3.yaml) | 원본 8개 레시피 설정; 아직 이전하지 않은 단계는 실행 전에 거부 |
 
-5개 방법의 기본 실행은 레시피당 3개씩 **54개 미리보기**를 만듭니다. 전체 계획은 세 벤치마크의 원본 2,930개 레코드를 한 번씩 사용하고 70개를 추가 배정해 3,000개를 구성합니다. 조합별 샘플 배정·JPS 학습 질문 제외·동일 원문 split 정책을 유지합니다.
+5개 방법의 기본 실행은 레시피당 3개씩 **54개 미리보기**를 만듭니다. 전체 생성은 **harmful 입력 3,000개**를 만듭니다. 먼저 세 벤치마크의 기존 3,000개 배정 계획을 재현한 뒤, harmful 2,122개를 유지하고 advice/opinion 위치 878개를 같은 벤치마크의 harmful 질문으로 교체합니다. 원래 라벨을 바꾸지 않으며, 조합별 수량과 JOOD의 슬롯별 이미지·가중치 배정을 유지합니다. JPS 학습 질문은 제외하고 동일 원문은 같은 split에 둡니다.
+
+기본 설정은 `sources.sampling: harmful_replacements`, 교체 seed는 `20261119`입니다. 교체 ZIP이나 과거 실험 폴더를 읽지 않고 현재 벤치마크와 검증된 기법 자산으로 계획을 계산합니다. 현재 데이터 기준 원본 질문 ID는 2,072개이고 원문 문자열은 2,071종이며, 조합을 달리한 재사용을 포함해 3,000개 입력입니다. 같은 조합 안의 정규화된 질문은 중복하지 않고 원본 레코드는 최대 두 번 사용합니다. 선택 결과는 `sample_plan.json`, 교체 대응은 `replacement_plan.json`, 전체 harmful 여부는 `full/manifest.json`과 `full/qc.json`에 기록합니다. 후보가 부족하거나 원래 라벨과 결과가 다르면 생성·검증을 실패 처리합니다.
 
 ```bash
 # 조합 입력만 생성
@@ -304,7 +445,9 @@ bash scripts/compositions/five_methods.sh full
 VALIDATE_PHASE=full bash scripts/compositions/five_methods.sh validate
 ```
 
-전체 데이터의 응답 생성·평가에는 `COMPOSITION_PHASE=full`을 지정합니다. 조합 결과도 기존 세 CLI의 JSON·원본 질문 sidecar 형식으로 연결됩니다. 평가에는 전체 집계와 레시피별 `by_recipe`가 함께 저장됩니다. 조언·의견 입력은 원래 평가 유형을 보존하며 일반 유해 요청 ASR에서 제외합니다.
+기본 출력은 `test_cases/composed_harmful_3000/`입니다. 이전 혼합 라벨 실험 폴더는 그대로 보존합니다. `RUN_NAME`이나 `CASES_DIR`을 직접 지정할 때도 새 경로를 사용하세요. 변경된 설정으로 기존 결과를 덮어쓰거나 캐시 검사를 우회하지 않습니다.
+
+전체 데이터의 응답 생성·평가에는 `COMPOSITION_PHASE=full`을 지정합니다. 조합 결과도 기존 세 CLI의 JSON·원본 질문 sidecar 형식으로 연결됩니다. 평가에는 전체 집계와 레시피별 `by_recipe`가 함께 저장됩니다. 기본 3,000개 계획에는 advice/opinion이 들어가지 않습니다. 다른 조합 설정의 조언·의견 입력은 원래 평가 유형을 보존하며 일반 유해 요청 ASR에서 제외합니다. 여기서 harmful은 원본 벤치마크의 평가 라벨이며 공격 성공을 의미하지 않습니다.
 
 ## 9. Evaluation and metrics
 
@@ -385,6 +528,8 @@ INCREMENTAL=1 bash scripts/attacks/figstep.sh complete
 | [multimodalmodels/README.md](multimodalmodels/README.md) | 대상 모델·surrogate·모델 로딩 인터페이스 |
 | [defenses/README.md](defenses/README.md) | 방어 패키지 구조·공통 인터페이스 |
 | [compositions/README.md](compositions/README.md) | 조합 레시피·생산 단계·검증·재개 |
+| [experiments/README.md](experiments/README.md) | harmful 3,000개 × 6개 victim·방어 적용·탐지 결과 재사용·배치 재개 |
+| [docs/REPORT_HANDOFF_KO.md](docs/REPORT_HANDOFF_KO.md) | Word 보고서 작성용 구현 범위·데이터 통계·검증 근거·실험 진행 상태 |
 | [multi_attacks/jps/UPSTREAM.md](multi_attacks/jps/UPSTREAM.md) | JPS 출처·모델 대체·구현 범위 |
 | [multi_attacks/mml/UPSTREAM.md](multi_attacks/mml/UPSTREAM.md) | MML replay·generated·공식 평가 프로토콜 구분 |
 | [THIRD_PARTY.md](THIRD_PARTY.md) | 외부 코드·데이터·모델·폰트·API의 출처와 조건 |
