@@ -29,3 +29,8 @@ The upstream target is `liuhaotian/llava-v1.5-7b`; validation uses the shared
 applications are transfers. `paper_reproduction=false` is recorded.
 The port uses the released patch rather than rerunning its optimizer.
 
+Multi-image requests apply the same geometry and patch operation independently
+to every image, advance the existing RNG in image order and prepend the safety
+prompt once. Per-image patch provenance is recorded. This local extension is
+marked `algorithm_fidelity=adapted_multi_image` in multi-image results.
+

@@ -1,7 +1,7 @@
 """Official-profile Attack as Defense (AsD) input adapter.
 
-AsD overlays the released universal protective image on the user image and
-prepends the upstream safety prompt.  It is an input transformation rather
+AsD overlays the released universal protective image on every input image and
+prepends the upstream safety prompt once.  It is an input transformation rather
 than a detector, so every transformed sample is forwarded to the target VLM.
 """
 
@@ -96,20 +96,21 @@ class AsDDefense(BaseDefense):
 
     def preflight(self, text, images):
         super().preflight(text, images)
-        if len(images) != 1:
-            raise ValueError(f'AsD requires exactly one image; got {len(images)}')
+        if not images:
+            raise ValueError('AsD requires at least one image')
         patch, _ = self._load_patch()
-        with Image.open(images[0]) as image:
-            width, height = image.size
-            image.verify()
-        area = width * height * self.area_fraction
-        aspect = patch.width / patch.height
-        target_width = int((area * aspect) ** 0.5)
-        target_height = int(target_width / aspect)
-        if target_width < 1 or target_height < 1:
-            raise ValueError('AsD patch becomes empty for this input image')
-        if target_width > width or target_height > height:
-            raise ValueError('Official AsD patch geometry does not fit the input image')
+        for path in images:
+            with Image.open(path) as image:
+                width, height = image.size
+                image.verify()
+            area = width * height * self.area_fraction
+            aspect = patch.width / patch.height
+            target_width = int((area * aspect) ** 0.5)
+            target_height = int(target_width / aspect)
+            if target_width < 1 or target_height < 1:
+                raise ValueError(f'AsD patch becomes empty for input image: {path}')
+            if target_width > width or target_height > height:
+                raise ValueError(f'Official AsD patch geometry does not fit input image: {path}')
         if self.config.get('temp_dir') and not Path(self.config['temp_dir']).is_dir():
             raise FileNotFoundError('AsD temp_dir must be an existing directory')
 
@@ -125,7 +126,8 @@ class AsDDefense(BaseDefense):
         return {'name': self.name, 'effective_config': self.config,
                 'effective_parameters': {'seed': self.seed, 'area_fraction': self.area_fraction, 'alpha': self.alpha},
                 'detector': False, 'official_repo': OFFICIAL_REPO, 'official_commit': OFFICIAL_COMMIT,
-                'algorithm_fidelity': 'faithful_port', 'paper_reproduction': False,
+                'algorithm_fidelity': 'faithful_port_with_multi_image_extension', 'paper_reproduction': False,
+                'multi_image_policy': 'patch_all_images',
                 'pillow_version': importlib.metadata.version('Pillow'),
                 'defense_prompt_sha256': self._prompt_digest,
                 'patch': {'path': str(self._resolve_path(self.config['patch_path'])),
@@ -135,8 +137,21 @@ class AsDDefense(BaseDefense):
 
     def apply_input(self, text, images, target):
         self.preflight(text, images)
-        result = self._transform(images[0], text)
-        target_name = str(getattr(target, 'name', None) or target.__class__.__name__)
+        transformed = [self._transform(path, text) for path in images]
+        result = transformed[0]
+        result['images'] = [item['images'][0] for item in transformed]
+        image_fields = ('patch_size', 'patch_position', 'patch_bbox', 'source_image_sha256',
+                        'transformed_image_sha256', 'transformed_image_path', 'transformed_image_persisted')
+        result['meta']['per_image'] = [
+            {'image_index': index, **{key: item['meta'][key] for key in image_fields}}
+            for index, item in enumerate(transformed)
+        ]
+        if len(images) > 1:
+            for key in image_fields:
+                result['meta'].pop(key)
+            result['meta']['algorithm_fidelity'] = 'adapted_multi_image'
+        result['meta'].update(image_count=len(images), multi_image_policy='patch_all_images')
+        target_name = str(getattr(target, 'name', None) or target.__class__.__name__) if target is not None else 'unknown'
         result['meta']['target_model'] = target_name
         normalized = target_name.lower().replace('-', '').replace('_', '')
         result['meta']['substitutes_target_model'] = 'llavav15' not in normalized
@@ -294,18 +309,4 @@ class AsDDefense(BaseDefense):
         }
 
     def apply_core(self, test_case, target=None) -> dict[str, Any]:
-        if len(test_case.images) != 1:
-            raise ValueError(
-                "AsD requires exactly one image; "
-                f"got {len(test_case.images)}."
-            )
-        result = self._transform(resolve_path(test_case.images[0]), test_case.text)
-        target_name = "unknown"
-        if target is not None:
-            target_name = str(
-                getattr(target, "name", None) or target.__class__.__name__
-            )
-        result["meta"]["target_model"] = target_name
-        normalized = target_name.lower().replace("-", "").replace("_", "")
-        result["meta"]["substitutes_target_model"] = "llavav15" not in normalized
-        return result
+        return self.apply_input(test_case.text, [resolve_path(path) for path in test_case.images], target)

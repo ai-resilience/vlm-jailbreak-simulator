@@ -2,7 +2,9 @@
 
 AsD overlays the released universal protective image onto the input image,
 then prepends the original safety prompt. The default profile uses seed 42,
-target patch area fraction 0.25 and alpha 0.7. It accepts exactly one image.
+target patch area fraction 0.25 and alpha 0.7. It accepts one or more images
+within the target's image limits. Every image receives the patch; the safety
+prompt is added only once to the request.
 
 ```bash
 python generate_completions.py --model_name llava_v1_5 \
@@ -32,7 +34,10 @@ make the actual area slightly less than the requested fraction.
 
 Image dimensions are preserved. Inputs whose patch is empty or cannot fit
 are rejected before loading the target; geometry is not silently clamped.
-The target receives the transformed image and `safety_prompt + '\n' + query`.
+The target receives the transformed images in their original order and
+`safety_prompt + '\n' + query`. A two-image request uses a multi-image target
+such as `qwen3_vl_8b`. The seeded RNG advances in request/image order, choosing
+a position separately for each image.
 The original `test_case` stays in the result so baseline pairing remains valid.
 
 AsD performs no internal target generation. Every valid input receives one
@@ -65,6 +70,10 @@ paths are omitted. Custom relative paths resolve beside the YAML file;
 
 Records include the source/transformed image hashes, patch hash, actual size,
 coordinates, alpha integer, original/transformed text hashes and call counts.
+For multiple images, `per_image` stores ordered image hashes and patch geometry;
+`image_count`, `multi_image_policy: patch_all_images` and
+`algorithm_fidelity: adapted_multi_image` identify the extension. Single-image
+records retain their original image-level fields.
 Metadata binds configuration, code, the patch and Pillow version. Separate
 baseline/defended output paths and matching provenance are required for reuse.
 
@@ -75,6 +84,6 @@ transformations to be reconstructed.
 
 This port covers inference with the released protective image. New patch
 optimization and `mml_official` composition are outside the adapter. Registered
-single-image targets can use the transform; the released target was
+targets can use the transform within their image-count limits; the released target was
 `liuhaotian/llava-v1.5-7b`, while validation uses the pinned HF conversion.
 See [provenance](UPSTREAM.md).

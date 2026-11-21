@@ -1,6 +1,7 @@
 # Official inference profile from AngelAlita/AsD at
 # ba71efe0972c92e38da156ec76911f9122bbe12f.
 experiment_profile: official
+# Multi-image extension: patch every image; prepend the safety prompt once.
 seed: 42
 area_fraction: 0.25
 alpha: 0.7
