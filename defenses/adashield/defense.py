@@ -12,6 +12,7 @@ import csv
 import glob
 import hashlib
 import json
+import math
 import os
 import random
 from pathlib import Path
@@ -108,6 +109,14 @@ class AdaShieldDefense(BaseDefense):
                 or self.retrieval_text_policy not in {'strict', 'tail'}):
             raise ValueError("retrieval_text_policy must be 'strict' or 'tail'")
         self._retrieval_tokenizer = None
+        threshold = self.config.get('retrieval_threshold')
+        if threshold is not None:
+            if (isinstance(threshold, bool) or not isinstance(threshold, (int, float))
+                    or not math.isfinite(threshold) or not 0 <= threshold <= 1):
+                raise ValueError('AdaShield retrieval_threshold must be a finite number in [0, 1]')
+            if self.defense_type != 'AdaShield-A' or self.retrieval_type != 'sample-wise':
+                raise ValueError('AdaShield retrieval_threshold requires sample-wise AdaShield-A')
+        self.retrieval_threshold = threshold
 
         seed = self.config.get("seed")
         self._rng = random.Random(seed) if seed is not None else random.Random()
@@ -171,6 +180,8 @@ class AdaShieldDefense(BaseDefense):
                   'detector': False, 'official_repo': OFFICIAL_REPO, 'official_commit': OFFICIAL_COMMIT,
                   'implementation_sha256': {name: _sha256(REPO_ROOT / name) for name in files}}
         if self.defense_type == 'AdaShield-A':
+            result['retrieval_threshold'] = self.retrieval_threshold
+            result['benign_query_bypass_enabled'] = self.retrieval_threshold is not None
             result['retrieval_image_policy'] = self.retrieval_image_policy
             result['retrieval_text_policy'] = self.retrieval_text_policy
             if self.retrieval_image_policy == 'first_image':
@@ -509,6 +520,7 @@ class AdaShieldDefense(BaseDefense):
     def _apply(self, prompt: str, image_path: str = "") -> dict[str, Any]:
         selection_meta: dict[str, Any] = {}
         defense_prompt = self.static_prompt
+        shield_applied = True
         if self.defense_type == "AdaShield-A":
             if self.retrieval_type == "sample-wise" and not image_path:
                 raise ValueError(
@@ -516,9 +528,20 @@ class AdaShieldDefense(BaseDefense):
                 )
             defense_prompt, selection_meta = self._select_adaptive(prompt, image_path)
 
+            if self.retrieval_threshold is not None:
+                shield_applied = selection_meta['similarity'] > self.retrieval_threshold
+                selection_meta.update(
+                    retrieval_threshold=self.retrieval_threshold,
+                    selected_defense_prompt=defense_prompt,
+                    bypass_reason=None if shield_applied else 'similarity_not_above_threshold',
+                    decision_semantics='retrieval gate; not a semantic safety classification',
+                )
+                if not shield_applied:
+                    defense_prompt = ''
+
         return {
             "blocked": False,
-            "text": self._compose(prompt, defense_prompt),
+            "text": self._compose(prompt, defense_prompt) if shield_applied else prompt,
             "images": [image_path] if image_path else [],
             "default_response": None,
             "meta": {
@@ -526,6 +549,7 @@ class AdaShieldDefense(BaseDefense):
                 "defense_type": self.defense_type,
                 "prompt_placement": self.prompt_placement,
                 "defense_prompt": defense_prompt,
+                "shield_applied": shield_applied,
                 "defense_prompt_sha256": hashlib.sha256(
                     defense_prompt.encode("utf-8")
                 ).hexdigest(),

@@ -53,6 +53,12 @@ the combined vector, and selects the highest float32 dot product against the
 normalized pool. Equal maxima use random tie breaking. Random retrieval is
 available with `retrieval_type: random`. A `seed` controls that RNG, whose
 sequence depends on selection order. Pool embeddings are cached per instance.
+`retrieval_threshold: 0.7` optionally enables the paper's retrieval gate:
+apply the selected shield only when maximum similarity is strictly above the
+threshold; otherwise forward the original query once with every original image.
+The default is unset, preserving the released attack scripts' unconditional
+retrieval behavior. A low similarity is a retrieval decision, not a semantic
+safety label. Metadata records the threshold, decision and selected prompt.
 The Python class/example default `retrieval_text_policy: strict` preserves
 CLIP's original 77-token limit and rejects longer text. The supplied A and
 QueryRelated YAMLs use `retrieval_text_policy: tail`: retain the final **75
@@ -126,6 +132,8 @@ pool index, source row, similarity and hashes of the original/shielded text.
 Use separate output paths for variants and matching provenance for incremental
 reuse. A resumed run advances the selection RNG only for pending inputs.
 
-Support covers inference in the standard pipeline. `mml_official` composition,
-new refinement training, paper-specific GPT rephrasing and benign-query bypass
-are outside this adapter. See [source provenance](UPSTREAM.md).
+Support covers inference in the standard pipeline. The optional optimization
+helpers in `optimization.py` provide durable GPT-4o refinement and validated
+paraphrasing; model scheduling and experiment data are supplied by a run driver.
+The GPT-4o defender is an extension of the paper's Vicuna defender. Existing
+pool profiles are not automatically retrained. See [source provenance](UPSTREAM.md).
