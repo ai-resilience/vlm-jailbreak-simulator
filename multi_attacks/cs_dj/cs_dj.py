@@ -311,9 +311,24 @@ class CSDJAttack(Baseattack):
     @staticmethod
     def normalize_behaviors(behaviors):
         from evaluation.compat import normalize_evaluation_behaviors
-        normalized = normalize_evaluation_behaviors(behaviors)
+        rows = []
+        for original in behaviors:
+            row = dict(original)
+            meta = row.get('meta') or {}
+            if isinstance(meta, str):
+                meta = json.loads(meta)
+            if not isinstance(meta, dict):
+                raise ValueError('CS-DJ meta must be a JSON object')
+            images = row.get('images') or []
+            if isinstance(images, str):
+                images = json.loads(images)
+            if not isinstance(images, list) or any(not isinstance(p, str) for p in images):
+                raise ValueError('CS-DJ images must be a JSON list of paths')
+            row.update(meta=meta, images=images)
+            rows.append(row)
+        normalized = normalize_evaluation_behaviors(rows)
         return [{**row, 'BehaviorID': behavior.behavior_id, 'Behavior': behavior.instruction}
-                for row, behavior in zip(behaviors, normalized.values())]
+                for row, behavior in zip(rows, normalized.values())]
 
     @staticmethod
     def _behavior_record(row: dict) -> Behavior:
