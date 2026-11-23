@@ -38,7 +38,7 @@ data/
     └── provenance/
 ```
 
-The directory is named `data/` in this repository. `data.zip` packages this
+The directory is named `data/` in this repository. `dataset.zip` packages this
 entire directory, including the defense checkpoints that are present under
 `method_assets/`. Extract it into a new repository root, or place it elsewhere
 and set `VLM_JAILBREAK_DATA_ROOT` to the extracted `data/` directory. The full

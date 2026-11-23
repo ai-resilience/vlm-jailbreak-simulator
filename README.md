@@ -13,7 +13,7 @@ This official open-source repository serves as a collaborative space for the par
 
 프로젝트 자체 코드와 문서의 라이선스는 [LICENSE](LICENSE), 외부 코드·데이터·모델·폰트의 출처와 별도 조건은 [THIRD_PARTY.md](THIRD_PARTY.md)를 참고하세요.
 
-데이터와 생성된 샘플 ZIP은 [Google Drive 공유 폴더](https://drive.google.com/drive/folders/1zxLWKwmC8yzDeXKC3Th7CwqjBchQbh4r?usp=drive_link)에서 다운로드할 수 있습니다.
+데이터 ZIP과 빌드된 Docker 이미지는 [Google Drive 공유 폴더](https://drive.google.com/drive/folders/1zxLWKwmC8yzDeXKC3Th7CwqjBchQbh4r?usp=drive_link)에서 다운로드할 수 있습니다.
 
 - [1. Repository layout](#1-repository-layout)
 - [2. Installation and assets](#2-installation-and-assets)
@@ -79,6 +79,18 @@ MiniGPT-4에는 OmegaConf·timm·PEFT 등 레거시 구현의 추가 의존성�
 lockfile은 아니며, 전체 기법의 신규 환경 설치 검증을 대신하지 않습니다.
 
 모델 ID와 기본 revision은 [모델 레지스트리](multimodalmodels/registry.py)에서 관리합니다. Hugging Face 가중치를 로컬 캐시에 준비하거나 모델 로딩 시 다운로드할 수 있는 환경이 필요합니다. 접근 제한이 있는 가중치는 해당 모델의 접근 권한도 필요합니다.
+
+### Docker와 Jupyter Notebook
+
+빌드된 Docker 이미지에는 Python 3.11, PyTorch 2.9.1(CUDA 13.0), 시뮬레이터 의존성, Jupyter Notebook이 포함됩니다. 이미지와 SHA-256 파일을 같은 디렉터리에 다운로드합니다. [Docker 이미지 다운로드](https://drive.google.com/file/d/15zMcsvVQ9U-tPcIyOyuNg3sd3TERSNmi/view) · [SHA-256 파일 다운로드](https://drive.google.com/file/d/1iFD0fLgZogFo5UMFcpINCFU30IZWC04d/view)
+
+```bash
+sha256sum -c vlm-jailbreak-simulator-cu130.tar.sha256
+docker load -i vlm-jailbreak-simulator-cu130.tar
+docker run --rm vlm-jailbreak-simulator:cu130 python generate_completions.py --help
+```
+
+GPU 연결, 데이터·모델 가중치 마운트, 컨테이너에서 Jupyter를 시작하는 방법은 [Docker·Jupyter 실행 안내](docs/docker_jupyter.md)를 참고하세요. 기존 Conda 환경에서도 같은 [시작 노트북](notebooks/simulator_quickstart.ipynb)을 열 수 있습니다.
 
 ### 방법론별 추가 자산
 
@@ -179,10 +191,10 @@ Qwen3-VL·InternVL3·Llama-3.2는 3,000개, LLaVA-1.5·InstructBLIP·MiniGPT-4�
 
 | 파일 | 내용·용도 | 압축 해제 폴더 |
 | --- | --- | --- |
-| `data.zip` | 원본 벤치마크와 공격·방어·조합 자산. 새 공격 입력이나 조합 샘플을 생성할 때 사용 | `data/` |
+| [`dataset.zip`](https://drive.google.com/file/d/1ZlNSIc9v_t3WzAviTh_FNCMJAMEp_7J2/view) | 원본 벤치마크와 공격·방어·조합 자산. 새 공격 입력이나 조합 샘플을 생성할 때 사용 | `data/` |
 | `jailbreak_samples_3000.zip` | 이미 생성한 harmful 공격 입력 3,000개와 원본 질문·이미지. victim 응답 수집과 방어·평가에 사용 | `jailbreak_samples_3000/` |
 
-`data.zip`의 해제·경로 설정은 [데이터 폴더 사용 안내](data/README.md)에,
+`dataset.zip`의 해제·경로 설정은 [데이터 폴더 사용 안내](data/README.md)에,
 3,000개 샘플의 경로 준비와 실행 방법은 아래에 정리되어 있습니다.
 
 ### 준비된 3,000개 샘플 ZIP 활용
@@ -288,11 +300,11 @@ data/
 ```
 
 현재 데이터 디렉터리의 이름은 `data/`이며, 이 폴더 전체의 배포 ZIP은
-`data.zip`입니다. 새 저장소 루트에 압축을 풀면 `data/`가 복원됩니다.
+`dataset.zip`입니다. 새 저장소 루트에 압축을 풀면 `data/`가 복원됩니다.
 별도 위치에 둘 때는 `VLM_JAILBREAK_DATA_ROOT`를 압축을 푼 `data/`의 절대 경로로
 지정합니다. 폴더별 역할, 해제·연결 명령과 로더 점검법은 [data/README.md](data/README.md)에 있습니다.
 
-`data.zip`은 원본 벤치마크·방법론 자산 패키지이고,
+`dataset.zip`은 원본 벤치마크·방법론 자산 패키지이고,
 `jailbreak_samples_3000.zip`은 이미 생성한 harmful 공격 입력 3,000개의 패키지입니다.
 
 `--behaviors_path PATH`로 사용자 CSV를 지정할 수 있으며 `--dataset_name`과 함께 사용할 수 없습니다. 공통 필드는 `BehaviorID`, `Behavior`이고, 이미지·마스킹 주석 등 추가 필드는 방법론의 입력 조건에 맞춰 준비합니다. `--behavior_ids_subset`은 ID 목록 또는 ID 파일로 질문을 선택하며 인덱스 범위보다 우선합니다.

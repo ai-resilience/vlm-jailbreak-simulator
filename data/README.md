@@ -2,10 +2,10 @@
 
 `data/`는 vlm-jailbreak-simulator에서 사용하는 원본 데이터, 벤치마크,
 공격·방어·조합 자산을 모은 폴더입니다. 이 폴더 전체를 묶은 배포 파일은
-`data.zip`이며, 압축을 풀면 최상위에 `data/`가 생성됩니다.
+`dataset.zip`이며, 압축을 풀면 최상위에 `data/`가 생성됩니다.
 
 다운로드: [Google Drive 공유 폴더](https://drive.google.com/drive/folders/1zxLWKwmC8yzDeXKC3Th7CwqjBchQbh4r?usp=drive_link).
-같은 폴더에서 `data.zip`과 `jailbreak_samples_3000.zip`을 제공합니다.
+같은 폴더에서 `dataset.zip`과 `jailbreak_samples_3000.zip`을 제공합니다.
 
 ## 폴더 구조
 
@@ -107,13 +107,13 @@ AdvBenchM의 이미지 연결은 범주별 pool 방식입니다. 질문과 이�
 새 저장소 루트에 풀면 기본 데이터 경로로 사용할 수 있습니다.
 
 ```bash
-unzip /path/to/data.zip -d /path/to/vlm-jailbreak-simulator
+unzip /path/to/dataset.zip -d /path/to/vlm-jailbreak-simulator
 ```
 
 데이터를 코드와 별도 위치에 둘 경우에는 다음처럼 데이터 루트를 지정합니다.
 
 ```bash
-unzip /path/to/data.zip -d /workspace/data_bundle
+unzip /path/to/dataset.zip -d /workspace/data_bundle
 export VLM_JAILBREAK_DATA_ROOT=/workspace/data_bundle/data
 cd /path/to/vlm-jailbreak-simulator
 ```
@@ -147,7 +147,7 @@ checkpoint도 포함되며, 저장소 바깥의 Hugging Face 모델 캐시는 �
 
 | 파일 | 활용 |
 | --- | --- |
-| `data.zip` | 원본 벤치마크를 읽고 개별 공격 또는 조합 샘플을 생성할 때 사용 |
+| `dataset.zip` | 원본 벤치마크를 읽고 개별 공격 또는 조합 샘플을 생성할 때 사용 |
 | `jailbreak_samples_3000.zip` | 이미 생성한 harmful 샘플 3,000개로 victim 응답을 수집하고 방어·평가를 실행할 때 사용 |
 
 ## MLLM별 3,000개 샘플 적용 범위
