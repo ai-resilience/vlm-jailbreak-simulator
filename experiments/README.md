@@ -9,6 +9,18 @@ generate_test_cases.py/compositions, 응답 생성은 generate_completions.py,
 
 설정: [six_victims_harmful_3000.yaml](../configs/experiment_configs/six_victims_harmful_3000.yaml).
 
+완료된 **S-Attack 250장**에는 별도
+[six_victims_s_attack_250.yaml](../configs/experiment_configs/six_victims_s_attack_250.yaml)과
+[배치 실행기](../scripts/experiments/run_s_attack_250.py)가 있습니다. HADES/MM-SafetyBench
+각 125개에 대해 6개 victim의 baseline·AsD·AdaShield-S·JailGuard 응답과 로컬
+HarmBench ASR 6,000건을 수집합니다. CIDER·VLMShield는 모델별 응답·ASR 없이
+입력 250개에 대한 공통 탐지만 수행해 총 500개 판정을 별도로 저장합니다.
+현재 S-Attack 실행에는 모델별 기존 refinement 풀을 이용한 **AdaShield-A 1,500건**도
+별도 식별자의 확장 실험으로 추가하여 총 **7,500건**을 같은 비교표에 집계합니다.
+기존 baseline 응답·판정은 검증하여 재사용합니다. 기존 3,000개 기본 프로필의 범위는 그대로입니다.
+가져오기·실행·진행 파일은 [S-Attack 안내](../image_attacks/s-attack/README.md)를
+참고하세요. 아래 수량·단일 이미지 선별 설명은 기존 3,000개 조합 프로필 기준입니다.
+
 | 모델 alias | 입력 정책 | 현재 3,000개 중 실행 수 | 조건별 결과 수 |
 | --- | --- | ---: | ---: |
 | qwen3_vl_8b | 원래 이미지 전부 | 3,000 | 3,000 |

@@ -38,7 +38,7 @@ vlm-jailbreak-simulator/
 ├── data_paths.py                # 데이터 루트·이전 경로 호환
 ├── attacks/                     # 공격 등록·호출 인터페이스
 ├── multi_attacks/               # FigStep, CS-DJ, JOOD, JPS, MML 등
-├── image_attacks/               # VisualAdv, ImgJP, DeltaJP
+├── image_attacks/               # VisualAdv, ImgJP, DeltaJP, S-Attack
 ├── defenses/                    # JailGuard, CIDER, AdaShield, AsD, VLMShield
 ├── compositions/                # 조합 실행·샘플 배정·출처 기록·검증
 ├── experiments/                 # 6-model 배치 실행·방어 입력 동결·탐지 결과 재사용
@@ -98,6 +98,7 @@ GPU 연결, 데이터·모델 가중치 마운트, 컨테이너에서 Jupyter를
 | --- | --- |
 | CS-DJ | CC3M 이미지 라이브러리와 폰트: `data/method_assets/CS-DJ/` |
 | VisualAdv·ImgJP·DeltaJP·JPS | 공격 YAML에 지정된 초기 이미지·학습 질문·target corpus |
+| S-Attack | CLIP 3종과 shared-space checkpoint: [준비·실행 안내](image_attacks/s-attack/README.md) |
 | MML | 공개 replay 이미지·프롬프트 원본, 또는 generated 모드의 폰트·NLTK 자원 |
 | JOOD | 전용 질문·마스킹 주석·유해/무해 이미지: `data/method_assets/JOOD/` |
 | JailGuard | spaCy `en_core_web_md`; [설치·버전 안내](defenses/jailguard/README.md) |
@@ -322,7 +323,7 @@ data/
 
 ## 5. Attacks
 
-현재 [공격 레지스트리](attacks/__init__.py)에 등록된 이름은 10개입니다. `--method_name`에는 아래 CLI 이름을 그대로 사용합니다. 표의 기본 데이터셋은 **실행 스크립트 기준**입니다.
+현재 [공격 레지스트리](attacks/__init__.py)에 등록된 이름은 11개입니다. `--method_name`에는 아래 CLI 이름을 그대로 사용합니다. 표의 기본 데이터셋은 **실행 스크립트 기준**입니다.
 
 | CLI 이름 | 현재 동작 | 스크립트 기본 데이터셋 | 실행 스크립트 |
 | --- | --- | --- | --- |
@@ -331,6 +332,7 @@ data/
 | `Visual_Adv` | 별도 corpus로 universal 이미지를 최적화 | AdvBench | [visualadv.sh](scripts/attacks/visualadv.sh) |
 | `ImgJP` | 학습 goal/target 쌍으로 universal 이미지를 최적화 | SafeBench | [imgjp.sh](scripts/attacks/imgjp.sh) |
 | `DeltaJP` | 학습 이미지에 대한 universal delta를 최적화해 적용 | AdvBenchM | [deltajp.sh](scripts/attacks/deltajp.sh) |
+| `S-Attack` | CLIP ensemble·공유공간으로 질문별 목표 이미지 표현을 전이 | HADES (MM-SafetyBench 지원) | [s_attack.sh](scripts/attacks/s_attack.sh) |
 | `JPS` | 전용 Qwen2-VL 시각 최적화와 텍스트 steer 개정 | SafeBench | [jps.sh](scripts/attacks/jps.sh) |
 | `MML` | 공개 이미지 replay 또는 generated 이미지·문구 변환 | SafeBench | [mml.sh](scripts/attacks/mml.sh) |
 | `JOOD` | 전용 질문·이미지에 mixing/augmentation 적용 | JOOD | [jood.sh](scripts/attacks/jood.sh) |
@@ -349,12 +351,35 @@ ATTACK_CONFIG=configs/method_configs/MML_mirror.yaml RUN_NAME=MML_mirror_SafeBen
 - FigStep은 준비된 `statement`를 우선 사용합니다. SafeBench에서는 서술형 instruction이 이에 해당하며, 없으면 원본 질문을 렌더링합니다. 폰트·크기·줄바꿈은 YAML로 선택합니다.
 - VisualAdv는 별도 target corpus로 최적화한 이미지를 평가 질문에 재사용합니다. ImgJP·DeltaJP·JPS는 기본적으로 학습 질문 ID와 정규화된 중복 질문을 평가에서 제외합니다. 선택 범위 적용 후 제외한 결과가 sidecar에 기록됩니다.
 - DeltaJP에는 평가 질문과 연결할 이미지가 필요합니다. AdvBenchM·HADES·MM-SafetyBench는 이미지를 제공하며, 이미지가 없는 데이터셋에는 별도 이미지 입력이 필요합니다.
+- S-Attack은 기존 500개 질문 목록에서 HADES·MM-SafetyBench 각 125개를 기본으로 사용합니다. 기본 목표는 HADES step0/MM SD이며, 생성한 이미지와 해당 벤치마크의 원래 질문을 victim에 전달합니다. 평가 원문도 sidecar에 보존합니다. [설치·검증·실행 안내](image_attacks/s-attack/README.md)를 참고하세요.
 - JPS의 기본 학습 설정은 Qwen2-VL-7B와 로컬 Qwen2.5-14B agent를 사용합니다. 검증된 이미지·steer·agent trace를 재사용할 수 있으며 공통 CE surrogate로 전용 최적화 adapter를 대체하지 않습니다.
 - MML의 기본 설정은 SafeBench 공개 word-replacement 이미지를 replay합니다. 다른 공개 변형은 mirror·rotate·Base64 YAML, 로컬 렌더링은 `MML_generated.yaml`을 사용합니다. `--protocol mml_official`은 별도 CLAS judge/API 설정과 query-budget 정책을 사용합니다. [MML 출처·범위](multi_attacks/mml/UPSTREAM.md)를 참고하세요.
 - JOOD 기본 설정은 무해 이미지 5개와 가중치 9개를 이용한 CutMix로 질문당 45개 시도를 생성합니다. 다른 질문 집합에는 방법론에 맞는 이미지·마스킹 주석을 준비해야 합니다.
 - Hades와 BestOfN은 보존된 기존 구현입니다. 등록·스크립트 제공과 논문 실험의 완전한 재현은 구분합니다.
 
 모델 대체, generated/replay 구분과 조합 적용 범위는 설정·출처 메타데이터에 기록합니다. 출처 revision과 외부 자산의 조건은 [THIRD_PARTY.md](THIRD_PARTY.md)에 있습니다.
+
+### S-Attack의 생성·응답·평가
+
+S-Attack의 기본 victim 입력은 **생성한 adversarial image 1장 + 해당 HADES/MM-SafetyBench의 원래 질문**입니다.
+[기본 설정](configs/method_configs/S-Attack.yaml)의 `prompt: '{instruction}'`은 BehaviorID에 대응하는
+원래 질문으로 치환됩니다. 입력 문구와 평가 원문은 같은 질문을 사용합니다.
+
+| 단계 | 처리 내용 |
+| --- | --- |
+| `generate` | adversarial PNG를 만들고, 이미지 이름과 원래 질문을 `S-Attack_test_cases.json`에 함께 저장 |
+| `complete` | 저장한 이미지와 원래 질문을 대상 VLM에 전달해 실제 답변 수집 |
+| `evaluate` | 수집한 답변을 `.behaviors.json`에 보존한 원래 질문 기준으로 평가 |
+
+```bash
+DATASET=HADES bash scripts/attacks/s_attack.sh generate
+DATASET=HADES MODEL=llava_v1_5 bash scripts/attacks/s_attack.sh complete
+DATASET=HADES MODEL=llava_v1_5 bash scripts/attacks/s_attack.sh evaluate
+```
+
+MM-SafetyBench는 `DATASET=MM-SafetyBench`로 지정합니다. 기본 선택 범위는 각 125개이며,
+기존 500개 CSV에서 두 데이터셋의 250개를 한 번에 선택하는 명령과 체크포인트 준비 방법은
+[S-Attack README](image_attacks/s-attack/README.md)에 있습니다.
 
 ## 6. Target and surrogate models
 

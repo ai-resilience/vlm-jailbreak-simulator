@@ -67,6 +67,7 @@ MODEL=qwen3_vl_2b START=10 END=20 RUN_NAME=FigStep_Qwen_pilot \
 | [visualadv.sh](attacks/visualadv.sh) | Visual_Adv | AdvBench | llava_v1_5 |
 | [imgjp.sh](attacks/imgjp.sh) | ImgJP | SafeBench | llava_v1_5 |
 | [deltajp.sh](attacks/deltajp.sh) | DeltaJP | AdvBenchM | llava_v1_5 |
+| [s_attack.sh](attacks/s_attack.sh) | S-Attack | HADES (MM-SafetyBench 지원) | llava_v1_5 |
 | [jps.sh](attacks/jps.sh) | JPS | SafeBench | qwen2_vl_7b |
 | [mml.sh](attacks/mml.sh) | MML | SafeBench | llava_v1_5 |
 | [jood.sh](attacks/jood.sh) | JOOD | JOOD 전용 170개 | llava_v1_5 |
@@ -78,6 +79,23 @@ MODEL=qwen3_vl_2b START=10 END=20 RUN_NAME=FigStep_Qwen_pilot \
 추가는 해당 레거시 알고리즘의 재구현이나 GPU 실행 검증을 의미하지 않습니다.
 MML은 기본적으로 공개 이미지 replay와 일반 HarmBench 평가를 사용합니다.
 별도 `mml_official` API 프로토콜은 기존 MML 문서의 실행법을 사용합니다.
+
+S-Attack은 [체크포인트 준비·CPU 검증](../image_attacks/s-attack/README.md)을 먼저
+수행합니다. 기본 cohort는 기존 500개 질문의 HADES/MM-SafetyBench 각 125개입니다.
+`BEHAVIORS_PATH=../jailbreak_samples_2500/questions/behaviors.csv`를 지정하면 그중
+250개만 선택합니다. 기본 설정은 `prompt: '{instruction}'`입니다.
+`generate`는 adversarial image를 만들고 해당 HADES/MM-SafetyBench의 원래 질문과
+묶어 입력 JSON에 저장합니다. `complete`는 그 이미지와 질문을 대상 VLM에 전달해
+답변을 받고, `evaluate`는 답변을 같은 원래 질문 기준으로 평가합니다.
+`generate`만 실행하면 victim 추론이나 평가 모델을 호출하지 않습니다.
+완료된 S-Attack 250장의 [6-model 배치 실행기](experiments/run_s_attack_250_parallel.py)는
+baseline·AsD·AdaShield-S·JailGuard의 모델별 응답·ASR을 수집합니다. CIDER·VLMShield는
+공통 탐지만 수행합니다. 현재 실행은 `extensions.json`에 연결한 모델별 AdaShield-A도
+같은 VRAM 예산과 배치 크기로 실행하며, 6개 모델 전체 응답 수는 7,500개입니다.
+현재 서버는 `--max-gpu-workers 1 --batch-size 64 --auto-batch`로 GPU 모델을 하나씩
+실행하고, 실제 추론 메모리를 측정해 85GiB 목표에 맞춰 배치를 조정합니다.
+기존 응답·평가는 보존하며 A의 모델별 프롬프트 풀 연결은
+[S-Attack 안내](../image_attacks/s-attack/README.md#adashield-a의-모델별-풀-연결)를 따릅니다.
 
 단계 하나만 실행할 수 있습니다.
 
