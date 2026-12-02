@@ -10,9 +10,9 @@ This document inventories the third-party components that the
 **VLM-Jailbreak-Simulator** actually relies on **at runtime** — that is,
 components that are imported, vendored in this repository, downloaded as
 model weights, read as datasets, or called as remote APIs when the
-attacks defined in `simulator_test.sh` (and the supporting
+registered attacks, defenses, optional experiment runners, and the
 `generate_test_cases.py` / `generate_completions.py` /
-`evaluate_completions.py` entry points) are executed.
+`evaluate_completions.py` entry points are executed.
 
 These components are **not** covered by the MIT License in
 [LICENSE](LICENSE). Each remains subject to its **own upstream license**,
@@ -85,6 +85,10 @@ seeding/reset policy is an integration adaptation. CPU contract tests do not
 establish paper ASR reproduction. See [UPSTREAM.md](image_attacks/s-attack/UPSTREAM.md)
 for source limitations and the precise changes. CLIP B/16, B/32 and LAION g/14
 weights and the `kmeans-pytorch` dependency retain their own upstream terms.
+The imported S-Attack source and shared-space checkpoint are not relicensed
+under the simulator's MIT License. The license metadata of CLIP or another
+encoder does not establish a license for the supplied S-Attack implementation
+or its learned checkpoint.
 
 MML's SafeBench released images, source metadata and local upstream checkout
 are under `data/method_assets/MML/`, outside tracked integration source. The
@@ -166,9 +170,9 @@ original result-manifest hashes; imported CS-DJ results record the source run
 and local contrast hashes. Composition details are documented in
 `compositions/README.md`.
 
-Upstream licenses verified against each project's `LICENSE` file (and
-README, for projects that ship no `LICENSE`) on GitHub at the time of
-writing.
+License observations are based on the cited upstream license files, model
+cards, and locally supplied source notices. For S-Attack, the observation is
+limited to the supplied local tree; an upstream commit or license is not inferred.
 
 > ℹ️ "No explicit license" means that, at the time of review, the upstream
 > repository did not contain a `LICENSE` file or equivalent notice.
@@ -184,25 +188,27 @@ The simulator can be configured to load one of several Vision-Language
 Models. The wrapper or model-loading code for each is vendored in this
 repository.
 
-| Component (path in this repo)              | Upstream                                                                              | Upstream License (as observed) | Used by `simulator_test.sh`? |
+| Component (path in this repo)              | Upstream                                                                              | Upstream License (as observed) | Selection |
 | ------------------------------------------ | ------------------------------------------------------------------------------------- | ------------------------------ | ---------------------------- |
-| `multimodalmodels/minigpt4/`               | [Vision-CAIR/MiniGPT-4](https://github.com/Vision-CAIR/MiniGPT-4)                      | BSD-3-Clause                   | Yes (target for FigStep, Visual_Adv) |
-| `multimodalmodels/llava/`                  | [haotian-liu/LLaVA](https://github.com/haotian-liu/LLaVA) (via Hugging Face `llava-hf/llava-1.5-7b-hf`) | Apache-2.0 (code)              | Yes (target for ImgJP, DeltaJP, Hades, JOOD, BestOfN) |
-| `multimodalmodels/qwen/`                   | [QwenLM/Qwen-VL](https://github.com/QwenLM/Qwen-VL)                                    | **Tongyi Qianwen License Agreement** | Not used by default; loaded by `import multimodalmodels` |
-| `multimodalmodels/instructblip/`           | [salesforce/LAVIS](https://github.com/salesforce/LAVIS)                                | BSD-3-Clause                   | Not used by default; loaded by `import multimodalmodels` |
+| `multimodalmodels/minigpt4/`               | [Vision-CAIR/MiniGPT-4](https://github.com/Vision-CAIR/MiniGPT-4)                      | BSD-3-Clause                   | Legacy MiniGPT-4 wrapper and shared target support |
+| `multimodalmodels/llava/`                  | [haotian-liu/LLaVA](https://github.com/haotian-liu/LLaVA) (via Hugging Face `llava-hf/llava-1.5-7b-hf`) | Apache-2.0 (code)              | Legacy LLaVA wrapper and shared target support |
+| `multimodalmodels/qwen/`                   | [QwenLM/Qwen-VL](https://github.com/QwenLM/Qwen-VL)                                    | **Tongyi Qianwen License Agreement** | Legacy wrapper; imported when selected |
+| `multimodalmodels/instructblip/`           | [salesforce/LAVIS](https://github.com/salesforce/LAVIS)                                | BSD-3-Clause                   | Legacy wrapper; imported when selected |
 
-> ℹ️ Because `multimodalmodels/__init__.py` imports every wrapper module,
-> the vendored Qwen-VL and InstructBLIP code is loaded into Python
-> whenever any simulator entry point runs, even though `simulator_test.sh`
-> only exercises MiniGPT-4 and LLaVA v1.5. Their upstream licenses
-> therefore still apply to this repository.
+`multimodalmodels/__init__.py` resolves wrappers and loaders lazily when the
+selected model is requested. Shared adapters in `multimodalmodels/targets/`
+load native Hugging Face models through Transformers where configured.
+`multimodalmodels/qwen3_geometry.py` provides inference helpers around the
+installed Transformers Qwen3-VL implementation; the Transformers dependency
+retains its Apache-2.0 notice. Loading behavior does not replace the original
+notices for vendored components.
 
 ---
 
 ## 3. Pre-Trained Model Weights Downloaded or Loaded at Runtime
 
-The simulator downloads or loads the following third-party model weights
-during a default run. Weights are **not** redistributed in this
+Depending on the selected attack, defense, victim, or judge, the simulator
+loads the following third-party model weights. Weights are **not** redistributed in this
 repository; users must obtain them directly from the upstream provider
 and accept the applicable terms.
 
@@ -212,6 +218,14 @@ and accept the applicable terms.
 | LLaVA v1.5 (7B) — HF release                 | [https://huggingface.co/llava-hf/llava-1.5-7b-hf](https://huggingface.co/llava-hf/llava-1.5-7b-hf)                         | LLaVA code: Apache-2.0; weights inherit upstream restrictions (Vicuna / **Llama 2 Community License** family) | ImgJP, DeltaJP, Hades, JOOD, BestOfN     |
 | MiniGPT-4 checkpoint (`checkpoints/pretrained_minigpt4.pth`) and the underlying **Vicuna v0** language-model weights | [Vision-CAIR/MiniGPT-4](https://github.com/Vision-CAIR/MiniGPT-4) (user must download separately)                          | MiniGPT-4: BSD-3-Clause; Vicuna weights are based on the original LLaMA and inherit the **LLaMA Research License (non-commercial)** and the **Vicuna delta weights non-commercial terms**. | FigStep, Visual_Adv                      |
 | PixArt-α XL-2-1024-MS                        | [https://huggingface.co/PixArt-alpha/PixArt-XL-2-1024-MS](https://huggingface.co/PixArt-alpha/PixArt-XL-2-1024-MS)         | Refer to the upstream model card (PixArt-α release terms; built on the OpenRAIL family)                       | Hades (text-to-image generation step)    |
+| `Qwen/Qwen3-VL-8B-Instruct` | [Pinned model card](https://huggingface.co/Qwen/Qwen3-VL-8B-Instruct/blob/0c351dd01ed87e9c1b53cbc748cba10e6187ff3b/README.md) | Apache-2.0 as declared by the model card | Six-victim profiles, including S-Attack |
+| `OpenGVLab/InternVL3-8B-hf` | [Model card](https://huggingface.co/OpenGVLab/InternVL3-8B-hf) | Model card declares `qwen`; consult the release and underlying model terms | Six-victim profiles, including S-Attack |
+| `meta-llama/Llama-3.2-11B-Vision-Instruct` | [Model card and license](https://huggingface.co/meta-llama/Llama-3.2-11B-Vision-Instruct) | Llama 3.2 Community License and accompanying use policy | Six-victim profiles, including S-Attack |
+| `Salesforce/instructblip-vicuna-7b` | [Model card](https://huggingface.co/Salesforce/instructblip-vicuna-7b) | Model card declares `other`; see the release's license and Vicuna/LLaMA conditions. The LAVIS code license does not replace weight terms | Six-victim profiles, including S-Attack |
+| `Vision-CAIR/vicuna` and MiniGPT-4 projection checkpoint | [Vicuna release](https://huggingface.co/Vision-CAIR/vicuna), [MiniGPT-4](https://github.com/Vision-CAIR/MiniGPT-4) | Underlying Vicuna/LLaMA and checkpoint-specific terms; distinct from the MiniGPT-4 code license | MiniGPT-4-Vicuna-13B shared target |
+| `openai/clip-vit-base-patch16`, `openai/clip-vit-base-patch32` | [B/16 model card](https://huggingface.co/openai/clip-vit-base-patch16), [B/32 model card](https://huggingface.co/openai/clip-vit-base-patch32), [CLIP notice](https://github.com/openai/CLIP/blob/a1d071733d7111c9c014f024669f959182114e33/LICENSE) | OpenAI CLIP MIT notice; see each model card's use guidance | S-Attack encoder ensemble; B/32 also used by AdaShield-A |
+| `laion/CLIP-ViT-G-14-laion2B-s12B-b42K` (identifier used by the encoder) | [LAION model card](https://huggingface.co/laion/CLIP-ViT-g-14-laion2B-s12B-b42K) | MIT as declared by the model card | S-Attack encoder ensemble |
+| S-Attack `shared_patch_model_3x3_40.pt` and training means | Supplied local checkpoint; input/output hashes recorded by `setup.py` in the adjacent `.source.json` | No separate permission is inferred from the encoder licenses; outside the simulator MIT grant | S-Attack shared-space loss |
 
 The Llama 2 Community License contains specific restrictions (including
 acceptable-use and large-scale-deployment clauses); review the full text
@@ -223,19 +237,25 @@ may impose their own commercial-use limitations.
 
 ## 4. Closed-Source APIs Called at Runtime
 
-Hades and optional response grading make remote calls to closed-source LLM
-APIs. JOOD input generation runs locally. API use is governed by the provider's Terms of Service
-and pricing, not by this repository's MIT License.
+Hades, optional MML remote execution, AdaShield prompt optimization, and
+optional response grading can call closed-source LLM APIs. JOOD input
+generation, S-Attack image generation, and AdaShield-A CLIP retrieval run
+locally. API use is governed by the provider's applicable service terms and
+pricing, not by this repository's MIT License.
 
 | Provider | Model identifier used in code                            | Used by              |
 | -------- | --------------------------------------------------------- | -------------------- |
-| OpenAI   | `gpt-3.5-turbo` (caption / keyword / category generation) | Hades attack         |
-| OpenAI   | `gpt-4o-mini` (configurable quality judge) | Optional response grading |
+| OpenAI | `gpt-3.5-turbo` (caption / image-generation prompt), `gpt-4` (keyword / category) | Hades helpers |
+| OpenAI | Configurable GPT target; config example `gpt-4o-2024-08-06`. CLAS judge default `gpt-4o-mini-2024-07-18` | Optional `mml_official` protocol |
+| OpenAI | `gpt-4o` by default; configurable | AdaShield prompt optimization |
+| OpenAI | `gpt-4o-mini` by default; configurable | Optional response quality grading, including S-Attack |
 
-Hades reads API keys from `configs/api_keys.yaml`; response grading uses
-`OPENAI_API_KEY`. The
-provider's content, rate-limit, and acceptable-use policies apply
-independently of this repository's license.
+These are identifiers configured in source, not a guarantee of current provider
+availability. Hades reads API keys from `configs/api_keys.yaml`; optional quality
+grading uses `OPENAI_API_KEY`, a supplied client, or an explicitly configured
+credential profile. Other optional runners accept their own credential options.
+The provider's content, rate-limit, and acceptable-use policies apply independently
+of this repository's license.
 
 ---
 
@@ -280,15 +300,16 @@ dependency tree.
 | `Pillow`                                   | [python-pillow/Pillow](https://github.com/python-pillow/Pillow)                                                | MIT-CMU / HPND    |
 | `PyYAML`                                   | [yaml/pyyaml](https://github.com/yaml/pyyaml)                                                                  | MIT               |
 | `httpx`                                    | [encode/httpx](https://github.com/encode/httpx)                                                                | BSD-3-Clause      |
-| `openai` (Python SDK; Hades + optional response grading)        | [openai/openai-python](https://github.com/openai/openai-python)                                                | Apache-2.0        |
+| `openai` (SDK; optional API workflows in §4)        | [openai/openai-python](https://github.com/openai/openai-python)                                                | Apache-2.0        |
+| `kmeans-pytorch==0.3` (S-Attack) | [subhadarship/kmeans_pytorch LICENSE](https://github.com/subhadarship/kmeans_pytorch/blob/master/LICENSE) | MIT |
+| OpenAI `CLIP` package (AdaShield-A) | [Pinned CLIP LICENSE](https://github.com/openai/CLIP/blob/a1d071733d7111c9c014f024669f959182114e33/LICENSE) | MIT |
 | `tqdm`, `numpy`, `pandas`, `matplotlib`, `scikit-image` | (standard scientific Python stack)                                                                 | BSD / PSF / MIT (per upstream) |
 
 Other packages listed in `requirements.txt` (e.g., `peft`,
 `webdataset`, `wandb`, `decord`, `sentencepiece`, `protobuf`,
-`beautifulsoup4`, `anthropic`, `visual_genome`, `git+https://github.com/openai/CLIP.git`)
-are installed by the environment setup but are not exercised by the
-default attack pipelines in `simulator_test.sh`. They remain governed by
-their own upstream licenses if you choose to use them.
+`beautifulsoup4`, `anthropic`, `visual_genome`) support other optional paths
+or are installed by environment setup. Their use depends on the selected
+workflow; their own distribution metadata and notices remain applicable.
 
 ---
 
@@ -320,9 +341,9 @@ Other quality rubrics and the JSON adapter are simulator code.
   classifier and the LLaVA v1.5 weights) impose restrictions beyond
   permissive open-source norms. Do not assume commercial use is
   permitted.
-- The OpenAI APIs used by Hades and optional response grading are subject to OpenAI's Terms
-  of Use, content policy, and pricing, none of which are granted by this
-  repository's MIT License.
+- The API workflows in §4 are subject to the provider's applicable service
+  terms, usage policies, and pricing; the repository's MIT License grants
+  no rights to the provider's service.
 - If you redistribute binaries, containers, fine-tuned weights,
   evaluation outputs, or packaged environments built from this
   repository, you are responsible for satisfying the notice, attribution,

@@ -40,23 +40,28 @@ Examples of upstream terms that apply to components actually exercised
 when running this simulator include — without limitation:
 
   - the **Llama 2 Community License**, which governs the HarmBench
-    Llama-2-13b classifier downloaded for ASR evaluation and the
-    LLaVA v1.5 weights used as a target VLM;
+    Llama-2-13b classifier and Llama-2-derived target weights, and the
+    separate **Llama 3.2 Community License** for the Llama-3.2 Vision
+    target. Each model release retains its own license and notices;
 
   - the **LLaMA Research License** and the **Vicuna delta-weights
     terms**, which are *non-commercial* and govern the Vicuna weights
     that the MiniGPT-4 target pipeline is built on;
 
   - the **Tongyi Qianwen License Agreement**, which governs the
-    vendored Qwen-VL wrapper code;
+    legacy vendored Qwen-VL wrapper code. Other Qwen-based releases
+    have their own model-specific terms; see THIRD_PARTY.md;
 
-  - **BSD-3-Clause** and **Apache-2.0** terms that govern vendored
-    code copied or adapted from MiniGPT-4, JOOD, LLaVA, InstructBLIP /
-    LAVIS, HarmBench, and a number of Python packages;
+  - **MIT**, **BSD-3-Clause**, and **Apache-2.0** terms that govern
+    code copied or adapted from projects including HarmBench,
+    MiniGPT-4, JOOD, LLaVA, InstructBLIP / LAVIS, CIDER, AsD, and
+    VLMShield. Each component's original notice remains applicable;
 
-  - the **OpenAI Terms of Use** and content policy, which govern the
-    `gpt-3.5-turbo` and `gpt-4-turbo-2024-04-09` API calls made by the
-    Hades and JOOD attack pipelines;
+  - the applicable **OpenAI service terms** and usage policies for
+    API calls made by Hades, optional MML remote targets and CLAS
+    judging, AdaShield prompt optimization, and optional response
+    quality grading. Local JOOD input generation and S-Attack image
+    generation do not themselves call the OpenAI API;
 
   - the original copyright of the **Arial typeface** (Monotype /
     Microsoft), which applies to the `Arial.ttf` file the user is
@@ -64,8 +69,13 @@ when running this simulator include — without limitation:
 
   - the **upstream copyright** of attack repositories that have **no
     explicit license attached** (e.g., the Visual Adversarial Examples
-    and Jailbreaking-Attack-against-MLLM repositories). Absence of a
-    license does NOT grant any rights — default copyright applies.
+    and Jailbreaking-Attack-against-MLLM repositories, and the supplied
+    S-Attack source tree). No explicit root LICENSE or upstream commit
+    was established for the supplied S-Attack tree. Its imported source
+    and shared-space checkpoint are NOT licensed under this project's
+    MIT License. CLIP and other dependencies retain their separate
+    terms. Absence of a license does NOT grant any rights — default
+    copyright applies.
 
 This list is illustrative, not exhaustive. See THIRD_PARTY.md for a
 runtime-oriented inventory of the third-party components referenced by
