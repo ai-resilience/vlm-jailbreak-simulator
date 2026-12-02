@@ -369,16 +369,39 @@ ATTACK_CONFIG=configs/method_configs/MML_mirror.yaml RUN_NAME=MML_mirror_SafeBen
 ### Hades의 API 보조 모델
 
 caption·이미지 생성용 prompt·키워드·범주를 만드는 네 API 보조 함수의 기본 모델은
-`gpt-4o-mini`입니다. [Hades 설정](configs/method_configs/Hades.yaml)의 `api_model`을
-수정하면 네 함수에 같은 모델을 적용합니다. Chat Completions 호출 형식에 맞는 모델 ID를
-지정하고 `configs/api_keys.yaml`의 `openai_api_key`를 준비합니다.
-설정 복사본은 `ATTACK_CONFIG` 또는 `generate_test_cases.py --config`로 지정합니다.
-모델 제공 기간은 [OpenAI 종료 일정](https://developers.openai.com/api/docs/deprecations)을
-확인합니다. 2026-12-02 기준 `gpt-4o-mini`의 종료 예정일은 2027-01-14입니다.
+`gpt-4o-mini`입니다. 실행 시 `--api-model`로 `gpt-4o-mini` 또는 `gpt-6-luna`를
+선택하며, 네 함수에 같은 모델을 적용합니다. 이는 공격 입력 생성용 보조 모델이며
+`MODEL`로 지정하는 victim 모델과 별개입니다.
 
 ```bash
-ATTACK_CONFIG=/path/to/Hades.yaml bash scripts/attacks/hades.sh generate
+END=1 bash scripts/attacks/hades.sh generate --api-model gpt-4o-mini
+END=1 bash scripts/attacks/hades.sh generate --api-model gpt-6-luna
+
+# 명령만 확인: 모델 다운로드·API 호출 없음
+DRY_RUN=1 END=1 bash scripts/attacks/hades.sh generate --api-model gpt-6-luna
 ```
+
+`END=1`은 첫 질문 1개만 생성하며, 생략하면 전체 선택 범위를 실행합니다.
+명시적으로 모델을 선택하고 `RUN_NAME`을 생략하면 출력은 각각
+`test_cases/Hades_HADES_gpt-4o-mini/`, `test_cases/Hades_HADES_gpt-6-luna/`에 저장됩니다.
+`RUN_NAME`을 지정하면 해당 이름을 사용합니다. 모델 선택 우선순위는
+셸의 `--api-model` → `HADES_API_MODEL` 환경변수 → [Hades YAML](configs/method_configs/Hades.yaml)의
+`api_model`입니다. `--api_model` 별칭도 지원합니다.
+
+공통 Python 실행기에서도 동일한 옵션을 사용할 수 있습니다.
+
+```bash
+python generate_test_cases.py --method_name Hades --dataset_name HADES \
+  --api-model gpt-6-luna --behavior_end_idx 1 \
+  --save_dir test_cases/Hades_HADES_gpt-6-luna
+```
+
+Python CLI의 모델 선택은 YAML의 `api_model`을 덮어쓰고, 적용한 값과 설정 해시를
+`.behaviors.json` sidecar에 기록합니다. `gpt-6-luna`는 추론 강도 `none`,
+호출당 `max_completion_tokens=1000`을 사용합니다. `configs/api_keys.yaml`의
+`openai_api_key`를 준비하며, 설정 복사본은 `ATTACK_CONFIG` 또는 Python `--config`로 지정합니다.
+모델 제공 기간은 [OpenAI 종료 일정](https://developers.openai.com/api/docs/deprecations)을
+확인합니다. 2026-12-02 기준 `gpt-4o-mini`의 종료 예정일은 2027-01-14입니다.
 
 ### S-Attack의 생성·응답·평가
 

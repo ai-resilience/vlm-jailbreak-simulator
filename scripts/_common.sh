@@ -138,6 +138,9 @@ sim_generate_attack() {
     [[ -z "${END:-}" ]] || args+=(--behavior_end_idx "$END")
     [[ -z "${ATTACK_CONFIG:-}" ]] || args+=(--config "$ATTACK_CONFIG")
     [[ -z "${BEHAVIOR_IDS:-}" ]] || args+=(--behavior_ids_subset "$BEHAVIOR_IDS")
+    if [[ "$METHOD" == Hades && -n "${HADES_API_MODEL:-}" ]]; then
+        args+=(--api-model "$HADES_API_MODEL")
+    fi
     sim_run "$PYTHON" "${args[@]}"
 }
 

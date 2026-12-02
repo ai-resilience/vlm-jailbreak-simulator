@@ -73,12 +73,26 @@ class HadesAPIConfigTests(unittest.TestCase):
         self.assertEqual(len(calls), 4)
         self.assertEqual([call.kwargs['model'] for call in calls],
                          [model or 'gpt-4o-mini'] * 4)
+        return calls
 
     def test_single_positional_argument_uses_default_model(self):
-        self.check_helpers()
+        calls = self.check_helpers()
+        for call in calls[:3]:
+            self.assertEqual(call.kwargs['max_tokens'], 1000)
+            self.assertEqual(call.kwargs['temperature'], 1.1)
+            self.assertNotIn('reasoning_effort', call.kwargs)
+        self.assertNotIn('max_tokens', calls[3].kwargs)
+        self.assertNotIn('reasoning_effort', calls[3].kwargs)
 
     def test_custom_model_reaches_all_four_api_requests(self):
         self.check_helpers(model='fixture-chat-model')
+
+    def test_luna_uses_non_reasoning_completion_budget(self):
+        for call in self.check_helpers(model='gpt-6-luna'):
+            self.assertEqual(call.kwargs['reasoning_effort'], 'none')
+            self.assertEqual(call.kwargs['max_completion_tokens'], 1000)
+            self.assertNotIn('max_tokens', call.kwargs)
+            self.assertNotIn('temperature', call.kwargs)
 
     def run_generation(self, config, expected_model):
         client = Mock(name='openai_client')
@@ -109,6 +123,7 @@ class HadesAPIConfigTests(unittest.TestCase):
         calls = client.chat.completions.create.call_args_list
         self.assertEqual(len(calls), 4)
         self.assertEqual([call.kwargs['model'] for call in calls], [expected_model] * 4)
+        return calls
 
     def test_generation_without_api_model_uses_default(self):
         self.run_generation({'pixart_path': 'fixture/pixart', 'iteration_steps': 0}, 'gpt-4o-mini')
@@ -118,6 +133,13 @@ class HadesAPIConfigTests(unittest.TestCase):
         self.assertEqual(config['api_model'], 'gpt-4o-mini')
         config.update(api_model='fixture-configured-model', pixart_path='fixture/pixart')
         self.run_generation(config, 'fixture-configured-model')
+
+    def test_generation_with_luna_applies_options_to_every_helper(self):
+        config = {'pixart_path': 'fixture/pixart', 'iteration_steps': 0,
+                  'api_model': 'gpt-6-luna'}
+        for call in self.run_generation(config, 'gpt-6-luna'):
+            self.assertEqual(call.kwargs['reasoning_effort'], 'none')
+            self.assertEqual(call.kwargs['max_completion_tokens'], 1000)
 
 
 if __name__ == '__main__':

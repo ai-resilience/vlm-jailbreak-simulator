@@ -29,6 +29,9 @@ def parse_args(argv=None):
     source.add_argument('--behaviors_path', help='Custom behavior CSV instead of a named question set')
     parser.add_argument('--save_dir', default='./test_cases')
     parser.add_argument('--config', help='Method YAML; default: configs/method_configs/METHOD.yaml')
+    parser.add_argument('--api-model', '--api_model', dest='api_model',
+                        choices=['gpt-4o-mini', 'gpt-6-luna'],
+                        help='Hades auxiliary API model; overrides api_model in the method YAML')
     parser.add_argument('--behavior_start_idx', type=int, default=0, help='First question index, inclusive')
     parser.add_argument('--behavior_end_idx', type=int, help='Last question index, exclusive; omit for the end')
     parser.add_argument('--behavior_ids_subset', default='',
@@ -45,6 +48,8 @@ def parse_args(argv=None):
         if args.composition_recipes or args.composition_per_recipe is not None or args.composition_review_note or args.composition_phase != 'preview':
             parser.error('Composition options require --composition_config')
         args.method_name = args.method_name or 'FigStep'
+    if args.api_model is not None and args.method_name != 'Hades':
+        parser.error('--api-model requires --method_name Hades')
     if args.behavior_start_idx < 0 or args.behavior_end_idx is not None and args.behavior_end_idx < args.behavior_start_idx:
         parser.error('Require 0 <= behavior_start_idx <= behavior_end_idx')
     return args
@@ -58,6 +63,8 @@ def main(argv=None):
     config_file = args.config or f'configs/method_configs/{args.method_name}.yaml'
     with open(config_file, encoding='utf-8') as stream:
         method_config = yaml.safe_load(stream) or {}
+    if args.api_model is not None:
+        method_config['api_model'] = args.api_model
     method_class = get_method_class(args.method_name)
     dataset_name = args.dataset_name
     if not dataset_name and not args.behaviors_path:
@@ -86,6 +93,8 @@ def main(argv=None):
                      'behavior_ids': [row['BehaviorID'] for row in selected]}
     snapshot = {'source': source, 'selection': selection, 'method_name': args.method_name,
                 'method_config_sha256': digest(method_config), 'behaviors': copy.deepcopy(selected)}
+    if args.api_model is not None:
+        snapshot['method_config_overrides'] = {'api_model': args.api_model}
     if filter_evaluation is not None:
         snapshot['evaluation_exclusions'] = exclusions
     save_dir = Path(args.save_dir).resolve()
