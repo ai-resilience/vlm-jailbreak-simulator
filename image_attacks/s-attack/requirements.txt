@@ -1,0 +1,10 @@
+# Install in the configured simulator / existing sattack_venv environment.
+# Torch and torchvision must match the host GPU and each other.
+torch>=2.6
+torchvision
+transformers>=4.57.1,<6
+numpy
+Pillow
+tqdm
+kmeans-pytorch==0.3
+PyYAML

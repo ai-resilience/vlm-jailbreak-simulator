@@ -95,7 +95,7 @@ sim_paths() {
         FigStep|ImgJP|MML|BestOfN|JPS) SIM_DEFAULT_DATASET=SafeBench ;;
         CS-DJ|Visual_Adv) SIM_DEFAULT_DATASET=AdvBench ;;
         DeltaJP) SIM_DEFAULT_DATASET=AdvBenchM ;;
-        Hades) SIM_DEFAULT_DATASET=HADES ;;
+        Hades|S-Attack) SIM_DEFAULT_DATASET=HADES ;;
         JOOD) SIM_DEFAULT_DATASET=JOOD ;;
         Composed) SIM_DEFAULT_DATASET=composed ;;
         *) printf 'Unknown attack: %s\n' "$METHOD" >&2; return 2 ;;

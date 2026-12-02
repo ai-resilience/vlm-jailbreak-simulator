@@ -10,6 +10,7 @@ The existing `generate_test_cases.py`, `generate_completions.py` and
 | `targets/` | Model chat templates, image handling and response decoding |
 | `inference.py` | Existing JSON inputs to shared targets; output compatibility |
 | `surrogates.py`, `ce_surrogate.py` | Model profiles and differentiable teacher-forced CE interfaces |
+| `qwen3_geometry.py` | Opt-in Qwen3-VL patch projection, position calculation and geometry caching for batched workers |
 
 The target adapters are ported from our `core/targets/` implementation. Their
 common contract is `generate(text, image_paths) -> str`. Image paths are
@@ -61,3 +62,9 @@ factory is a model integration API, separate from target inference selection.
 
 Use `python generate_completions.py --help` for the completion CLI options.
 Method-specific launchers are documented in [scripts/README.md](../scripts/README.md).
+
+`qwen3_geometry.py` is installed only by the experimental batching worker;
+importing the module does not modify a target or load weights. Version checks
+and numerical validation can fall back to the original model path. The batching
+controller and JailGuard grouping live in `experiments/`, with usage described
+in [experiments/README.md](../experiments/README.md#s-attack-입력의-추가-실험).

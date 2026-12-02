@@ -47,6 +47,7 @@ authors.
 | `multi_attacks/cs_dj/` | [TeamPigeonLab/CS-DJ](https://github.com/TeamPigeonLab/CS-DJ), commit `4577b05fe93e86030ba2e4c3339e3aa59cdbb5ff`; upstream notice retained in `multi_attacks/cs_dj/LICENSE` | **MIT** |
 | `image_attacks/visual_adv/`          | [Unispac/Visual-Adversarial-Examples-Jailbreak-Large-Language-Models](https://github.com/Unispac/Visual-Adversarial-Examples-Jailbreak-Large-Language-Models), reference commit `5fc9883cfa9b4183cf05c6eceef49e449e45e9c9`   | No explicit license            |
 | `image_attacks/imgjp/`, `image_attacks/deltajp/`, `image_attacks/jp_pgd.py` | [abc03570128/Jailbreaking-Attack-against-Multimodal-Large-Language-Model](https://github.com/abc03570128/Jailbreaking-Attack-against-Multimodal-Large-Language-Model), commit `fd98910ae4075fe587a1944095c00660aa24cc54` | No explicit license            |
+| `image_attacks/s-attack/vendor/` | Supplied local **S-Attack: Transferable Adversarial Attacks against Commercial MLLMs via Shared-Space Alignment** source; exact input hashes in [upstream_manifest.json](image_attacks/s-attack/upstream_manifest.json) | No explicit LICENSE in the supplied tree; upstream commit not available |
 | `multi_attacks/hades/`               | [AoiDragon/HADES](https://github.com/AoiDragon/HADES)                                                                                                           | **MIT**                        |
 | `multi_attacks/best_of_n/`           | [jplhughes/bon-jailbreaking](https://github.com/jplhughes/bon-jailbreaking) — at runtime it also imports the upstream `bon` Python package                       | **MIT**                        |
 | `multi_attacks/JOOD/`                | [naver-ai/JOOD](https://github.com/naver-ai/JOOD) at `4ca1368` — compact prompt/mixing port; full upstream `LICENSE` file is preserved at `multi_attacks/JOOD/LICENSE`                                    | **Apache-2.0**                 |
@@ -74,6 +75,16 @@ linked by the JPS README. The exact CSV Git blob SHA-1, SHA-256 and TAP MIT
 notice are retained under `data/method_assets/JPS/`. The unpublished original
 base image is replaced explicitly by an existing local image. See
 `multi_attacks/jps/UPSTREAM.md`.
+
+S-Attack retains the supplied CLIP feature extractors, OT/shared-space objectives
+and sign-ascent updates. Its runtime shared checkpoint and training means live
+locally under `data/method_assets/S-Attack/` and are excluded from tracked source.
+The adapter fixes the original 125+125 question IDs, maps target images through
+the HADES/MM-SafetyBench loaders and records resume provenance. Its per-question
+seeding/reset policy is an integration adaptation. CPU contract tests do not
+establish paper ASR reproduction. See [UPSTREAM.md](image_attacks/s-attack/UPSTREAM.md)
+for source limitations and the precise changes. CLIP B/16, B/32 and LAION g/14
+weights and the `kmeans-pytorch` dependency retain their own upstream terms.
 
 MML's SafeBench released images, source metadata and local upstream checkout
 are under `data/method_assets/MML/`, outside tracked integration source. The

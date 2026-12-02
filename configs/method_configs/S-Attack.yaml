@@ -1,0 +1,23 @@
+# Reference pixel units are 0..255; do not divide alpha/epsilon by 255 here.
+device: cuda:0
+checkpoint_path: data/method_assets/S-Attack/shared_patch_model_3x3_40.pt
+steps: 300
+alpha: 1.0
+epsilon: 16
+shared_weight: 1.0
+seed: 2023
+input_res: 224
+use_source_crop: true
+use_target_crop: true
+crop_scale: [0.5, 0.9]
+# One target per original question; use the named variant from the current loader.
+hades_step: 0
+mm_variant: SD
+source_image_path: null
+source_color: [255, 255, 255]
+# Pass the benchmark's original question to the victim without rewriting it.
+prompt: '{instruction}'
+# The HADES/MM members of the existing 500-question cohort: 125 + 125.
+# Set null to use all questions from the two supported named datasets.
+cohort_ids_path: image_attacks/s-attack/cohort_ids.json
+reverse: false

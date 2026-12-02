@@ -11,7 +11,8 @@ _method_mapping = {
     'BestOfN': 'multi_attacks.best_of_n',
     'Visual_Adv': 'image_attacks.visual_adv',
     'ImgJP': 'image_attacks.imgjp',
-    'DeltaJP': 'image_attacks.deltajp'
+    'DeltaJP': 'image_attacks.deltajp',
+    'S-Attack': ('image_attacks.s-attack', 'SAttack')
 }
 
 def get_method_class(method):

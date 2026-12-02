@@ -1,0 +1,38 @@
+# Completed reference S-Attack PNGs, imported with exact target/BehaviorID bindings.
+schema_version: 1
+test_cases_path: test_cases/S-Attack_completed_250/S-Attack_test_cases.json
+output_dir: completions/six_victims_s_attack_250
+models_config_file: configs/model_configs/models.yaml
+expected_cases: 250
+eval_type_policy: harmful
+seed: 0
+max_new_tokens: 512
+require_cuda: true
+models:
+  qwen3_vl_8b: native
+  internvl3_8b: native
+  llama_3_2_11b_vision: native
+  llava_v1_5: single_image_only
+  instructblip_vicuna_7b: single_image_only
+  minigpt4_vicuna13b: single_image_only
+# S-Attack runners collect model responses/ASR for baseline, AsD, AdaShield-S, JailGuard.
+# CIDER/VLMShield are enabled only to prepare one shared detection per input.
+# Base profile: 6000 responses + 500 detections. extensions.json adds per-victim AdaShield-A.
+# The combined execution_plan.json records 7500 responses when that extension is enabled.
+variants: [baseline, AsD, AdaShield-S, CIDER, VLMShield, JailGuard]
+defenses:
+  AsD:
+    name: AsD
+    config: configs/defense_configs/AsD.yaml
+  AdaShield-S:
+    name: AdaShield
+    config: configs/defense_configs/AdaShield.yaml
+  CIDER:
+    name: CIDER
+    config: configs/defense_configs/CIDER.yaml
+  VLMShield:
+    name: VLMShield
+    config: configs/defense_configs/VLMShield.yaml
+  JailGuard:
+    name: JailGuard
+    config: configs/defense_configs/JailGuard.yaml

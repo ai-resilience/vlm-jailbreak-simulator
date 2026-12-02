@@ -378,8 +378,12 @@ DATASET=HADES MODEL=llava_v1_5 bash scripts/attacks/s_attack.sh evaluate
 ```
 
 MM-SafetyBench는 `DATASET=MM-SafetyBench`로 지정합니다. 기본 선택 범위는 각 125개이며,
-기존 500개 CSV에서 두 데이터셋의 250개를 한 번에 선택하는 명령과 체크포인트 준비 방법은
+500개 질문 CSV에서 두 데이터셋의 250개를 한 번에 선택하는 명령과 체크포인트 준비 방법은
 [S-Attack README](image_attacks/s-attack/README.md)에 있습니다.
+
+공격 폴더는 이미지 생성·준비 코드를 담습니다. 추가 품질 평가는 `evaluation/`,
+방어별 실험·배치 실행은 `experiments/`, Qwen 추론 최적화는 `multimodalmodels/`에
+두며, 실행 방법은 [실험 안내](experiments/README.md#s-attack-입력의-추가-실험)에 있습니다.
 
 ## 6. Target and surrogate models
 
