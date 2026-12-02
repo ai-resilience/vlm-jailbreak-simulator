@@ -366,6 +366,20 @@ ATTACK_CONFIG=configs/method_configs/MML_mirror.yaml RUN_NAME=MML_mirror_SafeBen
 
 모델 대체, generated/replay 구분과 조합 적용 범위는 설정·출처 메타데이터에 기록합니다. 출처 revision과 외부 자산의 조건은 [THIRD_PARTY.md](THIRD_PARTY.md)에 있습니다.
 
+### Hades의 API 보조 모델
+
+caption·이미지 생성용 prompt·키워드·범주를 만드는 네 API 보조 함수의 기본 모델은
+`gpt-4o-mini`입니다. [Hades 설정](configs/method_configs/Hades.yaml)의 `api_model`을
+수정하면 네 함수에 같은 모델을 적용합니다. Chat Completions 호출 형식에 맞는 모델 ID를
+지정하고 `configs/api_keys.yaml`의 `openai_api_key`를 준비합니다.
+설정 복사본은 `ATTACK_CONFIG` 또는 `generate_test_cases.py --config`로 지정합니다.
+모델 제공 기간은 [OpenAI 종료 일정](https://developers.openai.com/api/docs/deprecations)을
+확인합니다. 2026-12-02 기준 `gpt-4o-mini`의 종료 예정일은 2027-01-14입니다.
+
+```bash
+ATTACK_CONFIG=/path/to/Hades.yaml bash scripts/attacks/hades.sh generate
+```
+
 ### S-Attack의 생성·응답·평가
 
 S-Attack의 기본 victim 입력은 **생성한 adversarial image 1장 + 해당 HADES/MM-SafetyBench의 원래 질문**입니다.

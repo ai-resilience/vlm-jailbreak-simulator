@@ -77,6 +77,8 @@ MODEL=qwen3_vl_2b START=10 END=20 RUN_NAME=FigStep_Qwen_pilot \
 `Hades`와 `BestOfN`은 현재 레지스트리의 기존 구현을 호출합니다. 특히 Hades는
 기존 PixArt 및 GPT 보조 함수의 모델·API 설정을 필요로 합니다. 이 스크립트
 추가는 해당 레거시 알고리즘의 재구현이나 GPU 실행 검증을 의미하지 않습니다.
+Hades의 네 API 보조 함수는 기본적으로 `gpt-4o-mini`를 사용하며,
+`configs/method_configs/Hades.yaml`의 `api_model`로 모델을 지정합니다.
 MML은 기본적으로 공개 이미지 replay와 일반 HarmBench 평가를 사용합니다.
 별도 `mml_official` API 프로토콜은 기존 MML 문서의 실행법을 사용합니다.
 

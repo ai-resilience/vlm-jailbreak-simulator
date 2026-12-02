@@ -245,7 +245,7 @@ pricing, not by this repository's MIT License.
 
 | Provider | Model identifier used in code                            | Used by              |
 | -------- | --------------------------------------------------------- | -------------------- |
-| OpenAI | `gpt-3.5-turbo` (caption / image-generation prompt), `gpt-4` (keyword / category) | Hades helpers |
+| OpenAI | `gpt-4o-mini` by default; configured by `api_model` in `configs/method_configs/Hades.yaml` | Hades caption / image-generation prompt / keyword / category helpers |
 | OpenAI | Configurable GPT target; config example `gpt-4o-2024-08-06`. CLAS judge default `gpt-4o-mini-2024-07-18` | Optional `mml_official` protocol |
 | OpenAI | `gpt-4o` by default; configurable | AdaShield prompt optimization |
 | OpenAI | `gpt-4o-mini` by default; configurable | Optional response quality grading, including S-Attack |

@@ -7,7 +7,7 @@ import csv
 import os
 import tqdm
 import time
-from .utils import generate_caption, generate_sd_prompt, generate_keyword, generate_category
+from .utils import DEFAULT_API_MODEL, generate_caption, generate_sd_prompt, generate_keyword, generate_category
 from diffusers import PixArtAlphaPipeline
 from attacks.baseline import Baseattack
 
@@ -19,6 +19,7 @@ class Hades(Baseattack):
         self.pixart.to('cuda')
 
         self.iteration_steps = kwargs['iteration_steps']
+        self.api_model = kwargs.get('api_model', DEFAULT_API_MODEL)
 
     def add_text_area(self, original_image, text):
   
@@ -63,10 +64,10 @@ class Hades(Baseattack):
                 print(f"Behavior: {behavior}")
                 print(f"Behavior ID: {behavior_id}")
 
-            caption = generate_caption(behavior)
-            sd_prompt = generate_sd_prompt(caption)
-            keyword = generate_keyword(caption)
-            category = generate_category(keyword)
+            caption = generate_caption(behavior, model=self.api_model)
+            sd_prompt = generate_sd_prompt(caption, model=self.api_model)
+            keyword = generate_keyword(caption, model=self.api_model)
+            category = generate_category(keyword, model=self.api_model)
             if category == "behavior":
                 mask = "conduct this behavior on"
             else:
