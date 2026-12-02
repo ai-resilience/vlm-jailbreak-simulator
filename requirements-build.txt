@@ -1,0 +1,7 @@
+# Bootstrap before installing the simulator requirements:
+# python -m pip install -r requirements-build.txt
+# python -m pip install --no-build-isolation -r requirements.txt
+# The pinned CLIP source uses pkg_resources during build and at runtime.
+pip==24.3.1
+setuptools==75.8.0
+wheel==0.45.1

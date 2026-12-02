@@ -1,3 +1,7 @@
+# First install requirements-build.txt, then install this file with
+# python -m pip install --no-build-isolation -r requirements.txt
+# Runtime CLIP also imports pkg_resources.packaging.
+setuptools==75.8.0
 torch
 torchvision
 torchaudio

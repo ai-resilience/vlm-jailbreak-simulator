@@ -12,6 +12,10 @@ Docker 이미지는 시뮬레이터 코드, Python 3.11, PyTorch 2.9.1, 프로�
 docker build -t vlm-jailbreak-simulator:cu130 .
 ```
 
+Dockerfile은 `requirements-build.txt`의 pip·setuptools·wheel을 먼저 설치하고
+`--no-build-isolation`으로 프로젝트 의존성을 설치합니다. CLIP의 고정된 Git 소스가
+필요로 하는 빌드·런타임 setuptools 버전을 사용합니다.
+
 명령행만 확인할 때는 GPU와 모델 가중치 없이 실행할 수 있습니다.
 
 ```bash

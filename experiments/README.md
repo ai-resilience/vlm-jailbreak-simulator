@@ -63,7 +63,8 @@ PyTorch/CUDA 빌드를 준비해야 하며 기본 프로필은 CUDA가 없으면
 중단합니다. 모델별 adapter의 실제 메모리 요구량을 충족하는 GPU가 필요합니다.
 
 ```bash
-python -m pip install -r requirements.txt
+python -m pip install -r requirements-build.txt
+python -m pip install --no-build-isolation -r requirements.txt
 python -m pip install spacy==3.7.2
 python -m pip install https://github.com/explosion/spacy-models/releases/download/en_core_web_md-3.7.1/en_core_web_md-3.7.1-py3-none-any.whl
 python -m defenses.asd.setup

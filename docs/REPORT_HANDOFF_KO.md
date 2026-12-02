@@ -189,13 +189,14 @@ git clone --branch dev https://github.com/ai-resilience/vlm-jailbreak-simulator.
 cd vlm-jailbreak-simulator
 conda create -n vlm-jailbreak python=3.11
 conda activate vlm-jailbreak
-python -m pip install -r requirements.txt
+python -m pip install -r requirements-build.txt
+python -m pip install --no-build-isolation -r requirements.txt
 ```
 
 MiniGPT-4의 추가 의존성은 requirements-minigpt4-constraints.txt에 호환 버전을 정리했다. 필요한 환경에서 아래처럼 적용한다. 이 파일은 전체 환경의 lockfile이 아니다.
 
 ```bash
-python -m pip install -r requirements.txt -c requirements-minigpt4-constraints.txt
+python -m pip install --no-build-isolation -r requirements.txt -c requirements-minigpt4-constraints.txt
 ```
 
 JailGuard의 spaCy 모델과 CIDER·AsD·VLMShield의 자산은 각각의 문서와 setup 명령으로 준비한다. MiniGPT-4에는 별도의 projection, EVA, Q-Former, Vicuna 자산이 필요하다. 가중치를 준비하지 않은 새 서버에서는 설치 명령만으로 모든 모델이 즉시 실행되는 것은 아니다.
