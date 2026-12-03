@@ -1,5 +1,7 @@
 # VLM-Jailbreak-Simulator
 
+코드 버전: **2.0.0** · 릴리스 태그: **v2.0** · [릴리스 안내](docs/releases/v2.0.md)
+
 This official open-source repository serves as a collaborative space for the participating institutions of the research project entitled *"Development of Resilient AI Technology Against Risk Factors,"* dedicated to disclosing and sharing key research outcomes and core software (SW).
 
 **VLM-Jailbreak-Simulator**는 비전 언어 모델의 멀티모달 jailbreak 공격과 방어를 실행하고 비교하는 프레임워크입니다. 개별 공격, 여러 공격의 구성 요소를 연결한 조합, 방어 적용과 응답 평가를 공통 실행 흐름으로 제공합니다.
