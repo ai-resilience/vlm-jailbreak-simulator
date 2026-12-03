@@ -60,7 +60,7 @@ def evaluate(exp, aliases, variants, args):
             command = [sys.executable, str(Path(__file__).resolve().parents[1] / 'evaluate_completions.py'),
                        '--method_name', exp.snapshot.get('method_name', 'Composed'), '--model_name', alias,
                        '--completions_path', str(source), '--save_path', str(destination),
-                       '--cls_path', args.cls_path, '--asr_results_file', str(destination.parent / 'asr.txt')]
+                       '--cls_path', args.cls_path, '--asr_results_file', str(destination.with_suffix('.asr.txt'))]
             if variant != 'baseline':
                 command += ['--baseline_results_path', str(baseline_result)]
             if args.metrics_only:

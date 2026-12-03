@@ -107,6 +107,10 @@ class ExtensionTests(unittest.TestCase):
                 command = run.call_args.args[0]
                 self.assertEqual(command[command.index('--baseline_results_path') + 1], str(baseline))
                 self.assertEqual(command[command.index('--completions_path') + 1], str(completions))
+                destination = Path(command[command.index('--save_path') + 1])
+                self.assertEqual(command[command.index('--asr_results_file') + 1],
+                                 str(destination.with_suffix('.asr.txt')))
+                self.assertEqual(destination.name, 'AdaShield-A.json')
                 self.assertNotIn('--grade_responses', command)
                 labels['behavior'][0]['generation'] = 'different response'
                 baseline.write_text(json.dumps(labels))

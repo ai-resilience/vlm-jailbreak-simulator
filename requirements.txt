@@ -2,9 +2,11 @@
 # python -m pip install --no-build-isolation -r requirements.txt
 # Runtime CLIP also imports pkg_resources.packaging.
 setuptools==75.8.0
-torch
-torchvision
-torchaudio
+torch==2.9.1
+torchvision==0.24.1
+torchaudio==2.9.1
+# MiniGPT-4's verified NumPy ABI and a pandas release compatible with it.
+numpy==1.26.4
 transformers==4.57.1
 accelerate
 spacy
@@ -23,7 +25,7 @@ matplotlib
 scikit-image
 visual_genome
 clip @ git+https://github.com/openai/CLIP.git@a1d071733d7111c9c014f024669f959182114e33
-pandas
+pandas==2.2.3
 diffusers
 openai
 httpx

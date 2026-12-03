@@ -15,6 +15,9 @@ docker build -t vlm-jailbreak-simulator:cu130 .
 Dockerfile은 `requirements-build.txt`의 pip·setuptools·wheel을 먼저 설치하고
 `--no-build-isolation`으로 프로젝트 의존성을 설치합니다. CLIP의 고정된 Git 소스가
 필요로 하는 빌드·런타임 setuptools 버전을 사용합니다.
+PyTorch 2.9.1·torchvision 0.24.1·torchaudio 2.9.1과 NumPy 1.26.4·pandas 2.2.3은
+기본 requirements에 고정되어 있습니다. GPU용 PyTorch 빌드는 `TORCH_INDEX_URL`로 선택하며,
+프로젝트 의존성 설치 시 이 버전 조합을 유지합니다.
 
 명령행만 확인할 때는 GPU와 모델 가중치 없이 실행할 수 있습니다.
 

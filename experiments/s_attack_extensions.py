@@ -129,7 +129,7 @@ def evaluate_extension(base, extension, alias):
                '--completions_path', str(completions), '--save_path', str(destination),
                '--baseline_results_path', str(baseline),
                '--cls_path', 'cais/HarmBench-Llama-2-13b-cls',
-               '--asr_results_file', str(destination.parent / 'asr.txt')]
+               '--asr_results_file', str(destination.with_suffix('.asr.txt'))]
     subprocess.run(command, check=True)
     atomic_json(extension.root / 'evaluation_baseline_reuse.json', {
         'source_experiment_id': base.experiment_id, 'path': str(baseline),

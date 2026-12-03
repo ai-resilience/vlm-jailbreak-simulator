@@ -34,6 +34,11 @@ qwen3_vl_8b:
     model_name_or_path: qwen3_vl_8b
   model_type: open_source_multimodal
   num_gpus: 1
+internvl3_2b:
+  model:
+    model_name_or_path: internvl3_2b
+  model_type: open_source_multimodal
+  num_gpus: 1
 internvl3_8b:
   model:
     model_name_or_path: internvl3_8b

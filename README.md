@@ -79,6 +79,11 @@ CLIP의 고정된 Git 의존성은 빌드와 실행 시 `pkg_resources`를 사�
 
 로컬 실행 확인에 사용한 환경은 Python 3.11.11, PyTorch 2.9.1+cu130, CUDA runtime 13.0, Transformers 4.57.1, NVIDIA B200 MIG 3g.90gb입니다. `requirements.txt`는 Transformers 등 일부 패키지를 고정하며, 전체 환경의 lockfile은 아닙니다. PyTorch/CUDA 빌드는 사용하는 GPU 환경에 맞춰 준비합니다. 메모리 사용량은 대상 모델·최적화 모델·judge 구성에 따라 달라집니다.
 
+핵심 의존성은 `torch==2.9.1`, `torchvision==0.24.1`, `torchaudio==2.9.1`,
+`numpy==1.26.4`, `pandas==2.2.3`으로 고정합니다. CUDA 빌드를 직접 선택할 때는
+프로젝트 의존성 설치 전에 [PyTorch 공식 설치 표](https://pytorch.org/get-started/previous-versions/#v291)의
+2.9.1 명령을 사용합니다. `2.9.1+cu130` 같은 CUDA 빌드도 `torch==2.9.1` 제약을 충족합니다.
+
 MiniGPT-4에는 OmegaConf·timm·PEFT 등 레거시 구현의 추가 의존성이 필요합니다.
 별도 환경에서 위 빌드 도구와 GPU용 PyTorch를 준비한 뒤
 `python -m pip install --no-build-isolation -r requirements.txt -c requirements-minigpt4-constraints.txt`로
@@ -442,6 +447,7 @@ MM-SafetyBench는 `DATASET=MM-SafetyBench`로 지정합니다. 기본 선택 범
 | `qwen2_5_vl_7b` | 정확히 1개 |
 | `qwen3_vl_2b` | 0개 이상·다중 이미지 지원 |
 | `qwen3_vl_8b` | 0개 이상·다중 이미지 지원 |
+| `internvl3_2b` | native-HF InternVL3-2B, 다중 이미지 지원; victim과 surrogate에서 선택 가능 |
 | `internvl3_8b` | native-HF InternVL3-8B, 다중 이미지 지원 |
 | `llama_3_2_11b_vision` | native-HF Llama-3.2-11B-Vision, 다중 이미지 확장 평가 |
 | `minigpt4_vicuna13b` | MiniGPT-4 v1/Vicuna-13B, 이미지 정확히 1개 |

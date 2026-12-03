@@ -260,6 +260,11 @@ python evaluate_completions.py --method_name Composed --model_name qwen3_vl_8b \
 ```
 
 evaluate는 기존 평가기를 호출하며, 기본 ASR judge는 로컬 HarmBench입니다.
+평가 요약은 각 JSON 옆의 `<조건>.asr.txt`에 모델·조건별로 저장합니다. 예를 들어
+`evaluation/qwen3_vl_8b/AsD.json`에는 `evaluation/qwen3_vl_8b/AsD.asr.txt`가
+대응합니다. 재집계 결과는 `<조건>.recomputed.asr.txt`로 분리합니다.
+직접 `evaluate_completions.py`를 호출할 때도 기본 요약 경로는 `--save_path`에서
+정하며, `--asr_results_file`을 명시하면 지정한 경로를 사용합니다.
 추가 응답 품질 채점은 --grade_responses로 명시적으로 켤 때만 실행합니다.
 기본 chat judge는 gpt-4o-mini이므로 이 옵션에는 API 설정·비용이 발생할 수 있습니다.
 --metrics_only는 저장된 판정으로 집계하며, 없는 품질·정상 입력 주석을 생성하지

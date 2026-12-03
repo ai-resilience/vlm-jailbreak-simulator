@@ -11,6 +11,7 @@ transformers==4.57.1
 tokenizers==0.22.2
 huggingface-hub==0.34.4
 numpy==1.26.4
+pandas==2.2.3
 omegaconf==2.3.0
 timm==0.6.13
 iopath==0.1.10

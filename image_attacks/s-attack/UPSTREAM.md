@@ -22,6 +22,15 @@ training means, removes unused decoders/training-only config, verifies the state
 dictionary and records both input/output hashes. Runtime generation requires no
 HDF5 patch-token training archive, Hydra or shared-space retraining.
 
+The K-means dependency is pinned to the official
+`subhadarship/kmeans_pytorch` commit
+`f7f36bd1cb4e3a761d73d584866d0a9c6b4d2805`, which supplies the `iter_limit`
+argument used by the reference loss. The PyPI release also numbered `0.3`
+does not supply that API. This pin matches the source used by the validated
+runtime; the loss's iteration limits and update math are preserved. Numba is
+an explicit dependency because that upstream package imports its bundled
+SoftDTW module at import time, including for Euclidean K-means.
+
 Integration changes: map images through the simulator's canonical BehaviorIDs;
 select one explicit HADES step / MM image variant; use the fixed 125+125 question
 IDs from the existing 500-question cohort; preserve original questions in the

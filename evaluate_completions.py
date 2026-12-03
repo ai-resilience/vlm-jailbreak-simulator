@@ -43,7 +43,8 @@ def parse_args(argv=None):
     parser.add_argument('--include_advbench_metric', action='store_true')
     parser.add_argument('--num_tokens', type=int, default=512,
                         help='Compatibility option; evaluation uses the full response')
-    parser.add_argument('--asr_results_file', default='asr_results.txt')
+    parser.add_argument('--asr_results_file',
+                        help='ASR text output; default: SAVE_PATH with its suffix replaced by .asr.txt')
     parser.add_argument('--metrics_path', help='Summary JSON; default: SAVE_PATH.metrics.json')
     parser.add_argument('--metrics_only', action='store_true', help='Use existing labels without loading HarmBench')
     parser.add_argument('--grade_responses', action='store_true', help='Add response-quality grades with a chat judge')
@@ -55,6 +56,8 @@ def parse_args(argv=None):
     parser.add_argument('--benign_label_means_utility', action='store_true',
                         help='Explicitly interpret benign labels as task correctness')
     args = parser.parse_args(argv)
+    if args.asr_results_file is None:
+        args.asr_results_file = str(Path(args.save_path).with_suffix('.asr.txt'))
     if args.grade_responses and (args.benign_results_path or args.benign_baseline_results_path) and not args.benign_behaviors_path:
         parser.error('--grade_responses with benign results requires --benign_behaviors_path')
     return args
