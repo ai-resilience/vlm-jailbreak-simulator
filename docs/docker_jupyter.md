@@ -6,6 +6,12 @@ Docker 이미지는 시뮬레이터 코드, Python 3.11, PyTorch 2.9.1, 프로�
 
 [README의 Docker 다운로드 절](../README.md#docker와-jupyter-notebook)에서 이미지와 체크섬을 내려받아 `docker load`로 불러올 수 있습니다. GPU 실행에는 호스트 NVIDIA 드라이버와 [NVIDIA Container Toolkit](https://docs.nvidia.com/datacenter/cloud-native/container-toolkit/latest/install-guide.html)이 필요합니다.
 
+배포 TAR의 이미지 태그는 `vlm-jailbreak-simulator:v2.0`입니다. 불러온 뒤 아래 실행 명령에서 사용할 태그를 등록합니다.
+
+```bash
+docker tag vlm-jailbreak-simulator:v2.0 vlm-jailbreak-simulator:cu130
+```
+
 직접 빌드할 경우 Docker Engine과 패키지 다운로드를 위한 네트워크 연결이 필요합니다. 저장소 루트에서 다음 명령을 실행합니다.
 
 ```bash
