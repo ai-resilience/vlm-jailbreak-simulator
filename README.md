@@ -101,6 +101,7 @@ lockfile은 아니며, 전체 기법의 신규 환경 설치 검증을 대신하
 ```bash
 sha256sum -c vlm-jailbreak-simulator-cu130.tar.sha256
 docker load -i vlm-jailbreak-simulator-cu130.tar
+docker tag vlm-jailbreak-simulator:v2.0 vlm-jailbreak-simulator:cu130
 docker run --rm vlm-jailbreak-simulator:cu130 python generate_completions.py --help
 ```
 
