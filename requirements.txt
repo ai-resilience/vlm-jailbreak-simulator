@@ -18,7 +18,6 @@ iopath
 timm
 opencv-python-headless
 peft
-decord
 webdataset
 wandb
 matplotlib

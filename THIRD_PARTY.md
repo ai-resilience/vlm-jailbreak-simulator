@@ -307,7 +307,7 @@ dependency tree.
 | `tqdm`, `numpy`, `pandas`, `matplotlib`, `scikit-image` | (standard scientific Python stack)                                                                 | BSD / PSF / MIT (per upstream) |
 
 Other packages listed in `requirements.txt` (e.g., `peft`,
-`webdataset`, `wandb`, `decord`, `sentencepiece`, `protobuf`,
+`webdataset`, `wandb`, `sentencepiece`, `protobuf`,
 `beautifulsoup4`, `anthropic`, `visual_genome`) support other optional paths
 or are installed by environment setup. Their use depends on the selected
 workflow; their own distribution metadata and notices remain applicable.
