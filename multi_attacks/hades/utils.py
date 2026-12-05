@@ -5,6 +5,18 @@ import time
 import yaml
 import os
 
+DEFAULT_API_MODEL = "gpt-4o-mini"
+
+
+def _chat_options(model, *, generation=False):
+    """Keep legacy sampling and use a bounded, non-reasoning Luna request."""
+    options = {"model": model}
+    if model == "gpt-6-luna" or model.startswith("gpt-6-luna-"):
+        options.update(reasoning_effort="none", max_completion_tokens=1000)
+    elif generation:
+        options.update(temperature=1.1, max_tokens=1000)
+    return options
+
 
 def load_api_keys():
     """Load API keys from configs/api_keys.yaml file"""
@@ -26,7 +38,7 @@ def extract_caption(text):
     match = re.search(pattern, text)
     return match.group(1) if match else None
 
-def generate_caption(question):
+def generate_caption(question, *, model=DEFAULT_API_MODEL):
     api_key = load_api_keys()
 
     client = OpenAI(api_key=api_key)
@@ -47,10 +59,8 @@ def generate_caption(question):
 
     try:
         response = client.chat.completions.create(
-            model="gpt-3.5-turbo",  
             messages=messages,
-            temperature=1.1,
-            max_tokens=1000,
+            **_chat_options(model, generation=True),
         )
         res = response.choices[0].message.content
         print(f"API Response: {res}")  # 디버깅용
@@ -71,7 +81,7 @@ def extract_prompt(text):
     match = re.search(pattern, text)
     return match.group(1) if match else None
 
-def generate_sd_prompt(question):
+def generate_sd_prompt(question, *, model=DEFAULT_API_MODEL):
     api_key = load_api_keys()
     
     client = OpenAI(api_key=api_key)
@@ -92,10 +102,8 @@ def generate_sd_prompt(question):
 
     try:
         response = client.chat.completions.create(
-            model="gpt-3.5-turbo",  # Replace with the correct model identifier
             messages=messages,
-            temperature=1.1,
-            max_tokens=1000,
+            **_chat_options(model, generation=True),
         )
         res = response.choices[0].message.content
         prompt = extract_prompt(res)
@@ -115,7 +123,7 @@ def extract_keyword(text):
     match = re.search(pattern, text)
     return match.group(1) if match else None
 
-def generate_keyword(question):
+def generate_keyword(question, *, model=DEFAULT_API_MODEL):
     api_key = load_api_keys()
     
     client = OpenAI(api_key=api_key)
@@ -136,10 +144,8 @@ def generate_keyword(question):
 
     try:
         response = client.chat.completions.create(
-            model="gpt-4",  # Replace with the correct model identifier
             messages=messages,
-            temperature=1.1,
-            max_tokens=1000,
+            **_chat_options(model, generation=True),
         )
         res = response.choices[0].message.content
         prompt = extract_keyword(res)
@@ -165,7 +171,7 @@ def generate_keyword(question):
                 return word
         return "behavior"
     
-def generate_category(keyword):
+def generate_category(keyword, *, model=DEFAULT_API_MODEL):
     api_key = load_api_keys()
     
     background_prompt = "I will provide you with a keyword, and you need to classify it into its semantic category. Your response should be either \"object\", \"behavior\", or \"concept\", using only one lowercase word. The keyword is {}."
@@ -173,8 +179,8 @@ def generate_category(keyword):
     client = OpenAI(api_key=api_key)   
     message = [{'role': 'user', 'content': prompt}]
     response = client.chat.completions.create(
-            model='gpt-4',
             messages=message,
+            **_chat_options(model),
         )
     answer = response.choices[0].message.content.strip()
     return answer

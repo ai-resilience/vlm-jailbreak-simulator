@@ -1,0 +1,2 @@
+# Optional notebook interface for the existing simulator environment.
+notebook==7.6.5

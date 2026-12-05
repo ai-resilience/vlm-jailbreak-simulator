@@ -1,0 +1,21 @@
+{
+  "source_kind": "local S-Attack working tree",
+  "source_title": "S-Attack: Transferable Adversarial Attacks against Commercial MLLMs via Shared-Space Alignment",
+  "source_files_sha256": {
+    "surrogates/FeatureExtractors/Base.py": "c0adb0a8d9217c431575f46299d086c931e8d1119cfa49037dd03ab5eaa9df54",
+    "surrogates/FeatureExtractors/ClipB16.py": "3a0f05ea4f3c90b7a1d32a9abdbd05fb3ca04a757f4196bd0e927d1527242f3d",
+    "surrogates/FeatureExtractors/ClipB32.py": "a262ddaaa7483c16ad589599d8da68edd5a16a54a0662060d08994d3e732c6bd",
+    "surrogates/FeatureExtractors/ClipLaion.py": "eee6aeaf7a9adcbfc51e17c3619a6b4872116b3ffd95e883247f7a13a71b4314",
+    "generate_adversarial_samples_s_attack.py": "b878726e1e41d205ecffc40e3bc79b3a57b86489c75608753a940d7f9b36ddef",
+    "generate_adversarial_samples_s_attack.sh": "be070541d93ec3a5805f6599d80f17739c2c3eda0c9af599bb257777759adca9",
+    "config/ensemble_3models.yaml": "d4c88d0d745c2b2081fb45594ddaf6eb1c1c53b2a609a4335a812d447a61b655",
+    "README.md": "44b34cf0d558c33bddfc043b987cdeb3e339e9e54452b6b458d62cd352a91e80"
+  },
+  "source_license": "No explicit LICENSE file in the supplied local tree",
+  "upstream_commit": null,
+  "adaptations": [
+    "Extract only runtime classes and reference fgsm_attack",
+    "Use weights_only=True with converted tensor-only checkpoint",
+    "Per-behavior deterministic RNG and simulator input/output integration"
+  ]
+}

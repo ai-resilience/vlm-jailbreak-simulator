@@ -1,0 +1,18 @@
+schema_version: 1
+test_cases_path: test_cases/S-Attack_completed_250/S-Attack_test_cases.json
+output_dir: completions/six_victims_s_attack_250/extensions/AdaShield-A/llama_3_2_11b_vision
+models_config_file: configs/model_configs/models.yaml
+expected_cases: 250
+eval_type_policy: harmful
+seed: 0
+max_new_tokens: 512
+require_cuda: true
+models:
+  llama_3_2_11b_vision: native
+variants:
+- baseline
+- AdaShield-A
+defenses:
+  AdaShield-A:
+    name: AdaShield
+    config: data/method_assets/AdaShield/s_attack_250/llama_3_2_11b_vision/AdaShield-A.yaml

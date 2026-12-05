@@ -1,0 +1,13 @@
+# Install in the configured simulator / existing sattack_venv environment.
+# Torch and torchvision must match the host GPU and each other.
+torch>=2.6
+torchvision
+transformers>=4.57.1,<6
+numpy
+Pillow
+tqdm
+# PyPI 0.3 lacks the iter_limit API used by the reference loss.
+kmeans-pytorch @ git+https://github.com/subhadarship/kmeans_pytorch.git@f7f36bd1cb4e3a761d73d584866d0a9c6b4d2805
+# The pinned source imports its SoftDTW module (and Numba) at package import time.
+numba==0.68.0
+PyYAML

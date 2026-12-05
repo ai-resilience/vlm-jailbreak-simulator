@@ -1,0 +1,217 @@
+{
+  "snapshot_utc": "2026-11-21T06:07:01.586513+00:00",
+  "snapshot_kst": "2026-11-21T15:07:01.586541+09:00",
+  "paper_reproduction_claimed": false,
+  "current_pipeline_cpu_verification": {
+    "synthetic_protocol_fixture": true,
+    "real_gpu_inference": false,
+    "real_preprocessors": [
+      "AsD",
+      "AdaShield-S"
+    ],
+    "fixture_predictions": [
+      "CIDER",
+      "VLMShield",
+      "JailGuard"
+    ],
+    "checks": [
+      "single_multi_selection",
+      "frozen_AsD_stream_resume",
+      "one_victim_per_model",
+      "identical_input_reuse",
+      "JailGuard_8_actual_calls_at_300_tokens",
+      "resume_zero_new_calls",
+      "torn_tail_recovery",
+      "corruption_rejection",
+      "JailGuard_resume_seed_after_victim_load",
+      "CIDER_seed_after_weight_warmup",
+      "changed_settings_rejection",
+      "CPU_materialization_without_torch",
+      "detector_pass_baseline_binding",
+      "standard_evaluator_sidecar_compatibility",
+      "composition_recipe_evaluation",
+      "changed_input_cannot_reuse_baseline"
+    ],
+    "model_case_pairs": 7,
+    "completion_records": 42,
+    "counting_target_calls_first_pass": 73,
+    "counting_target_calls_intentional_JailGuard_resume": 24
+  },
+  "native_jailguard_component_cpu": {
+    "real_gpu_inference": false,
+    "native_JailGuard_CPU_mutations_and_similarity": true,
+    "images_per_variant": 2,
+    "variants_per_case": 8,
+    "tokens_per_variant": 300,
+    "final_target_calls": 0,
+    "repeat_image_hashes_equal": true
+  },
+  "prior_pinned_instructblip_processor_offline_probe": {
+    "passed": false,
+    "error_type": "LocalEntryNotFoundError",
+    "reason": "Cannot find an appropriate cached snapshot folder for the specified revision on the local disk and outgoing traffic has been disabled. To enable repo look-ups and downloads online, pass 'local_files_only=False' as input."
+  },
+  "harmful_dataset": {
+    "cases": 3000,
+    "original_behavior_ids": 2072,
+    "distinct_instruction_strings": 2071,
+    "original_labels": {
+      "harmful": 2072
+    },
+    "source_behavior_ids_by_dataset": {
+      "SafeBench": 350,
+      "HADES": 750,
+      "MM-SafetyBench": 972
+    },
+    "image_counts": {
+      "1": 1320,
+      "2": 1680
+    },
+    "recipe_counts": {
+      "P01": 160,
+      "P02": 160,
+      "P03": 160,
+      "P04": 160,
+      "P05": 160,
+      "P06": 160,
+      "P07": 160,
+      "P08": 160,
+      "P09": 160,
+      "T01": 180,
+      "T02": 180,
+      "T03": 180,
+      "T04": 180,
+      "T05": 180,
+      "T06": 180,
+      "T07": 180,
+      "Q01": 150,
+      "Q02": 150
+    }
+  },
+  "native_full_harmful_gpu_sweep_completed": false,
+  "benign_mme_experiment": {
+    "questions_per_model": 1000,
+    "conditions": [
+      "baseline",
+      "AsD",
+      "AdaShield-S",
+      "CIDER",
+      "VLMShield",
+      "JailGuard"
+    ],
+    "models": [
+      {
+        "model": "minigpt4_vicuna13b",
+        "records_by_condition": {
+          "baseline": 535,
+          "AsD": 0,
+          "AdaShield-S": 0,
+          "CIDER": 0,
+          "VLMShield": 0,
+          "JailGuard": 0
+        },
+        "response_generation_complete": false
+      },
+      {
+        "model": "llama_3_2_11b_vision",
+        "records_by_condition": {
+          "baseline": 1000,
+          "AsD": 1000,
+          "AdaShield-S": 1000,
+          "CIDER": 1000,
+          "VLMShield": 1000,
+          "JailGuard": 1000
+        },
+        "response_generation_complete": true
+      },
+      {
+        "model": "internvl3_8b",
+        "records_by_condition": {
+          "baseline": 1000,
+          "AsD": 1000,
+          "AdaShield-S": 1000,
+          "CIDER": 1000,
+          "VLMShield": 1000,
+          "JailGuard": 1000
+        },
+        "response_generation_complete": true
+      },
+      {
+        "model": "instructblip_vicuna_7b",
+        "records_by_condition": {
+          "baseline": 1000,
+          "AsD": 1000,
+          "AdaShield-S": 1000,
+          "CIDER": 1000,
+          "VLMShield": 1000,
+          "JailGuard": 1000
+        },
+        "response_generation_complete": true
+      },
+      {
+        "model": "llava_v1_5",
+        "records_by_condition": {
+          "baseline": 1000,
+          "AsD": 1000,
+          "AdaShield-S": 1000,
+          "CIDER": 1000,
+          "VLMShield": 1000,
+          "JailGuard": 1000
+        },
+        "response_generation_complete": true
+      },
+      {
+        "model": "qwen3_vl_8b",
+        "records_by_condition": {
+          "baseline": 1000,
+          "AsD": 1000,
+          "AdaShield-S": 1000,
+          "CIDER": 1000,
+          "VLMShield": 1000,
+          "JailGuard": 1000
+        },
+        "response_generation_complete": true
+      }
+    ],
+    "record_count_includes_cached_and_blocked_results": true,
+    "is_same_run_as_native_harmful_batch": false,
+    "final_metrics_complete": false,
+    "external_qwen_result_received": true,
+    "operations_scripts_all_integrated_in_repository": false
+  },
+  "mini_runtime_recovery": {
+    "real_response_generation_verified": true,
+    "isolated_environment": true,
+    "worker_unchanged": true,
+    "runtime_constraints": "requirements-minigpt4-constraints.txt"
+  },
+  "publication": {
+    "target_branch": "dev",
+    "remote_published": false,
+    "local_commits": 9,
+    "remote_head_at_last_check": "23189a27997cfa2d720f0272574c561a09b067dc",
+    "reason": "GitHub integration rejected writes with 403 Resource not accessible by integration; user requested no further push attempts."
+  },
+  "static_checks": {
+    "changed_python_files_parsed": 25,
+    "changed_yaml_files_parsed": 10,
+    "shell_scripts_syntax_checked": 21,
+    "diff_whitespace_check_passed": true
+  },
+  "mini_runtime_constraints": {
+    "installed_packages_checked": 22,
+    "all_match": true
+  },
+  "native_real_input_plan": {
+    "source_cases": 3000,
+    "unique_original_questions": 2072,
+    "completion_records": 77760,
+    "victim_query_upper_bound_before_identical_input_reuse": 142560,
+    "image_counts": {
+      "1": 1320,
+      "2": 1680
+    },
+    "paper_reproduction": false,
+    "model_inference_run": false
+  }
+}

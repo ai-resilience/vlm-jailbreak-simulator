@@ -1,0 +1,29 @@
+# Core versions used by the verified MiniGPT-4/Vicuna runtime.
+# Install the appropriate GPU PyTorch build first, then use:
+# python -m pip install -r requirements-build.txt
+# python -m pip install --no-build-isolation -r requirements.txt -c requirements-minigpt4-constraints.txt
+# This is a compatibility constraint set, not a complete environment lockfile.
+setuptools==75.8.0
+torch==2.9.1
+torchvision==0.24.1
+torchaudio==2.9.1
+transformers==4.57.1
+tokenizers==0.22.2
+huggingface-hub==0.34.4
+numpy==1.26.4
+pandas==2.2.3
+omegaconf==2.3.0
+timm==0.6.13
+iopath==0.1.10
+webdataset==0.2.111
+decord==0.6.0
+peft==0.13.2
+einops==0.8.1
+matplotlib==3.9.4
+scikit-image==0.25.2
+visual-genome==1.1.1
+wandb==0.19.11
+seaborn==0.13.2
+sentence-transformers==5.1.2
+bitsandbytes==0.50.2
+spacy==3.7.2
