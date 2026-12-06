@@ -37,3 +37,10 @@ per image with the full question and block if any image is detected. Ordered
 image/checkpoint associations, per-image results and aggregate model-work counts
 are recorded. This is a local multi-image extension, marked
 `algorithm_fidelity=adapted_multi_image` and `paper_reproduction=false`.
+
+## Simulator integration contribution
+
+[qzzloz (MinJi Kim)](https://github.com/qzzloz) contributed to the CIDER
+integration in VLM-Jailbreak-Simulator. This credit concerns the simulator
+integration; the upstream algorithm authorship and licensing information above
+remain applicable.
