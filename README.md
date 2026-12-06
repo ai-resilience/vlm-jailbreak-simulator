@@ -377,13 +377,14 @@ ATTACK_CONFIG=configs/method_configs/MML_mirror.yaml RUN_NAME=MML_mirror_SafeBen
 ### Hades의 API 보조 모델
 
 caption·이미지 생성용 prompt·키워드·범주를 만드는 네 API 보조 함수의 기본 모델은
-`gpt-4o-mini`입니다. 실행 시 `--api-model`로 `gpt-4o-mini` 또는 `gpt-6-luna`를
+`gpt-6-luna`입니다. 실행 시 `--api-model`로 `gpt-4o-mini` 또는 `gpt-6-luna`를
 선택하며, 네 함수에 같은 모델을 적용합니다. 이는 공격 입력 생성용 보조 모델이며
 `MODEL`로 지정하는 victim 모델과 별개입니다.
 
 ```bash
+# 기본 gpt-6-luna로 첫 질문 1개 생성
+END=1 bash scripts/attacks/hades.sh generate
 END=1 bash scripts/attacks/hades.sh generate --api-model gpt-4o-mini
-END=1 bash scripts/attacks/hades.sh generate --api-model gpt-6-luna
 
 # 명령만 확인: 모델 다운로드·API 호출 없음
 DRY_RUN=1 END=1 bash scripts/attacks/hades.sh generate --api-model gpt-6-luna

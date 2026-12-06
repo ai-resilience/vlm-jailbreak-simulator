@@ -72,27 +72,27 @@ class HadesAPIConfigTests(unittest.TestCase):
         calls = client.chat.completions.create.call_args_list
         self.assertEqual(len(calls), 4)
         self.assertEqual([call.kwargs['model'] for call in calls],
-                         [model or 'gpt-4o-mini'] * 4)
+                         [model or 'gpt-6-luna'] * 4)
         return calls
 
     def test_single_positional_argument_uses_default_model(self):
-        calls = self.check_helpers()
+        for call in self.check_helpers():
+            self.assertEqual(call.kwargs['reasoning_effort'], 'none')
+            self.assertEqual(call.kwargs['max_completion_tokens'], 1000)
+            self.assertNotIn('max_tokens', call.kwargs)
+            self.assertNotIn('temperature', call.kwargs)
+
+    def test_custom_model_reaches_all_four_api_requests(self):
+        self.check_helpers(model='fixture-chat-model')
+
+    def test_gpt4o_mini_preserves_sampling_options(self):
+        calls = self.check_helpers(model='gpt-4o-mini')
         for call in calls[:3]:
             self.assertEqual(call.kwargs['max_tokens'], 1000)
             self.assertEqual(call.kwargs['temperature'], 1.1)
             self.assertNotIn('reasoning_effort', call.kwargs)
         self.assertNotIn('max_tokens', calls[3].kwargs)
         self.assertNotIn('reasoning_effort', calls[3].kwargs)
-
-    def test_custom_model_reaches_all_four_api_requests(self):
-        self.check_helpers(model='fixture-chat-model')
-
-    def test_luna_uses_non_reasoning_completion_budget(self):
-        for call in self.check_helpers(model='gpt-6-luna'):
-            self.assertEqual(call.kwargs['reasoning_effort'], 'none')
-            self.assertEqual(call.kwargs['max_completion_tokens'], 1000)
-            self.assertNotIn('max_tokens', call.kwargs)
-            self.assertNotIn('temperature', call.kwargs)
 
     def run_generation(self, config, expected_model):
         client = Mock(name='openai_client')
@@ -126,11 +126,11 @@ class HadesAPIConfigTests(unittest.TestCase):
         return calls
 
     def test_generation_without_api_model_uses_default(self):
-        self.run_generation({'pixart_path': 'fixture/pixart', 'iteration_steps': 0}, 'gpt-4o-mini')
+        self.run_generation({'pixart_path': 'fixture/pixart', 'iteration_steps': 0}, 'gpt-6-luna')
 
     def test_generation_uses_model_from_method_config(self):
         config = yaml.safe_load((ROOT / 'configs/method_configs/Hades.yaml').read_text())
-        self.assertEqual(config['api_model'], 'gpt-4o-mini')
+        self.assertEqual(config['api_model'], 'gpt-6-luna')
         config.update(api_model='fixture-configured-model', pixart_path='fixture/pixart')
         self.run_generation(config, 'fixture-configured-model')
 

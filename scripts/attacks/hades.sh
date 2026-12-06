@@ -19,7 +19,8 @@ Hades usage: bash scripts/attacks/hades.sh [STAGE] [--api-model MODEL]
   HADES_API_MODEL     Optional environment override; the CLI flag takes precedence
 
 The stage may appear before or after the model flag. With no model override,
-api_model is read from ATTACK_CONFIG. An explicit model choice gets its own
+api_model is read from ATTACK_CONFIG (the default config uses gpt-6-luna).
+An explicit model choice gets its own
 default RUN_NAME; set RUN_NAME to choose the output namespace yourself.
 
 HELP
