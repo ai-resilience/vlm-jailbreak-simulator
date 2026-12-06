@@ -50,10 +50,12 @@ prompt: '{instruction}'
 
 ## 환경과 체크포인트
 
-저장소 루트에서 프로젝트 환경을 활성화하고 추가 의존성을 준비합니다.
+저장소 루트에서 프로젝트 환경을 활성화하고 공통 의존성을 준비합니다.
+S-Attack에 필요한 `kmeans-pytorch`와 Numba도 루트 `requirements.txt`에 포함되어 있습니다.
 
 ```bash
-python -m pip install -r image_attacks/s-attack/requirements.txt
+python -m pip install -r requirements-build.txt
+python -m pip install --no-build-isolation -r requirements.txt
 python image_attacks/s-attack/setup.py \
   --source /path/to/S-Attack/SharedSpaceConstruction/checkpoints/shared_patch_model_3x3_40.pt
 ```
@@ -164,7 +166,7 @@ seed는 유지합니다. **같은 출력 폴더는 한 프로세스가 사용**�
 
 CPU 검증:
 
-전체 suite에는 위 추가 의존성의 `kmeans-pytorch`와 기본 `requirements.txt`의
+전체 suite에는 루트 `requirements.txt`의 `kmeans-pytorch`와
 `transformers==4.57.1`이 필요합니다. 모델 가중치나 API 키는 사용하지 않습니다.
 
 ```bash

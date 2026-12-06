@@ -79,6 +79,9 @@ CLIP의 고정된 Git 의존성은 빌드와 실행 시 `pkg_resources`를 사�
 `requirements.txt`에도 런타임 호환성을 위한 setuptools 버전을 고정합니다.
 두 설치 명령을 순서대로 실행합니다.
 
+S-Attack의 `kmeans-pytorch`와 Numba를 포함한 Python 의존성도 루트
+`requirements.txt`에서 설치합니다.
+
 로컬 실행 확인에 사용한 환경은 Python 3.11.11, PyTorch 2.9.1+cu130, CUDA runtime 13.0, Transformers 4.57.1, NVIDIA B200 MIG 3g.90gb입니다. `requirements.txt`는 Transformers 등 일부 패키지를 고정하며, 전체 환경의 lockfile은 아닙니다. PyTorch/CUDA 빌드는 사용하는 GPU 환경에 맞춰 준비합니다. 메모리 사용량은 대상 모델·최적화 모델·judge 구성에 따라 달라집니다.
 
 핵심 의존성은 `torch==2.9.1`, `torchvision==0.24.1`, `torchaudio==2.9.1`,
