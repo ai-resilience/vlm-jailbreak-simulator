@@ -30,7 +30,8 @@ The shared package structure is documented in [defenses/README.md](../README.md)
 
 ## Simulator integration contribution
 
-[qzzloz (MinJi Kim)](https://github.com/qzzloz) contributed to the JailGuard
-integration in VLM-Jailbreak-Simulator. This credit concerns the simulator
+[qzzloz (MinJi Kim)](https://github.com/qzzloz) and
+[aba394](https://github.com/aba394) contributed to the JailGuard integration
+in VLM-Jailbreak-Simulator. This credit concerns the simulator
 integration; the upstream algorithm authorship and licensing information above
 remain applicable.
