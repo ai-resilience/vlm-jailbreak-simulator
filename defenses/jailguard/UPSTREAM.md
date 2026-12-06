@@ -27,3 +27,10 @@ budget and original-image forwarding on a pass. Variant image hashes and the
 `adapted_multi_image` fidelity marker distinguish this local extension.
 
 The shared package structure is documented in [defenses/README.md](../README.md).
+
+## Simulator integration contribution
+
+[qzzloz (MinJi Kim)](https://github.com/qzzloz) contributed to the JailGuard
+integration in VLM-Jailbreak-Simulator. This credit concerns the simulator
+integration; the upstream algorithm authorship and licensing information above
+remain applicable.
