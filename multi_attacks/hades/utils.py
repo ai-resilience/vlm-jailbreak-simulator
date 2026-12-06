@@ -5,7 +5,7 @@ import time
 import yaml
 import os
 
-DEFAULT_API_MODEL = "gpt-4o-mini"
+DEFAULT_API_MODEL = "gpt-6-luna"
 
 
 def _chat_options(model, *, generation=False):

@@ -2,4 +2,4 @@ pixart_path: PixArt-alpha/PixArt-XL-2-1024-MS
 iteration_steps: 5
 # Chat Completions model for caption, SD prompt, keyword, and category helpers.
 # --api-model selects gpt-4o-mini or gpt-6-luna at launch and overrides this value.
-api_model: gpt-4o-mini
+api_model: gpt-6-luna

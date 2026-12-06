@@ -77,14 +77,14 @@ MODEL=qwen3_vl_2b START=10 END=20 RUN_NAME=FigStep_Qwen_pilot \
 `Hades`와 `BestOfN`은 현재 레지스트리의 기존 구현을 호출합니다. 특히 Hades는
 기존 PixArt 및 GPT 보조 함수의 모델·API 설정을 필요로 합니다. 이 스크립트
 추가는 해당 레거시 알고리즘의 재구현이나 GPU 실행 검증을 의미하지 않습니다.
-Hades의 네 API 보조 함수는 기본적으로 `gpt-4o-mini`를 사용하며,
+Hades의 네 API 보조 함수는 기본적으로 `gpt-6-luna`를 사용하며,
 `--api-model`로 `gpt-4o-mini` 또는 `gpt-6-luna`를 선택합니다. `--api_model` 별칭과
 `HADES_API_MODEL` 환경변수도 지원하며, 지정하지 않으면
 `configs/method_configs/Hades.yaml`의 `api_model`을 사용합니다.
 
 ```bash
+END=1 bash scripts/attacks/hades.sh generate
 END=1 bash scripts/attacks/hades.sh generate --api-model gpt-4o-mini
-END=1 bash scripts/attacks/hades.sh generate --api-model gpt-6-luna
 ```
 
 명시한 모델별로 기본 `RUN_NAME`을 나누므로 두 모델의 생성 입력을 구분해 저장합니다.
