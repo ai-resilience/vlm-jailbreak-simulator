@@ -15,12 +15,12 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     && rm -rf /var/lib/apt/lists/*
 
 WORKDIR /app
-COPY requirements.txt requirements-build.txt requirements-minigpt4-constraints.txt requirements-jupyter.txt ./
+COPY requirements.txt requirements-build.txt requirements-jupyter.txt ./
 RUN python -m pip install --no-cache-dir -r requirements-build.txt \
     && python -m pip install --no-cache-dir \
        --index-url "${TORCH_INDEX_URL}" torch==2.9.1 torchvision==0.24.1 torchaudio==2.9.1 \
     && python -m pip install --no-cache-dir --no-build-isolation -r requirements.txt \
-       -c requirements-minigpt4-constraints.txt -r requirements-jupyter.txt \
+       -r requirements-jupyter.txt \
        'https://github.com/explosion/spacy-models/releases/download/en_core_web_md-3.7.1/en_core_web_md-3.7.1-py3-none-any.whl' \
     && python -m nltk.downloader -d "${NLTK_DATA}" averaged_perceptron_tagger \
     && python -m pip check

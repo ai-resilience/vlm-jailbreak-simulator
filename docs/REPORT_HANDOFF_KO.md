@@ -193,11 +193,7 @@ python -m pip install -r requirements-build.txt
 python -m pip install --no-build-isolation -r requirements.txt
 ```
 
-MiniGPT-4의 추가 의존성은 requirements-minigpt4-constraints.txt에 호환 버전을 정리했다. 필요한 환경에서 아래처럼 적용한다. 이 파일은 전체 환경의 lockfile이 아니다.
-
-```bash
-python -m pip install --no-build-isolation -r requirements.txt -c requirements-minigpt4-constraints.txt
-```
+MiniGPT-4에서 검증한 핵심 의존성 버전도 루트 requirements.txt에 고정되어 있으므로 위 공통 설치 명령으로 적용한다. 이 파일은 전체 환경의 lockfile은 아니다.
 
 JailGuard의 spaCy 모델과 CIDER·AsD·VLMShield의 자산은 각각의 문서와 setup 명령으로 준비한다. MiniGPT-4에는 별도의 projection, EVA, Q-Former, Vicuna 자산이 필요하다. 가중치를 준비하지 않은 새 서버에서는 설치 명령만으로 모든 모델이 즉시 실행되는 것은 아니다.
 
@@ -322,7 +318,7 @@ scripts/experiments/verify_pipeline.py를 실행하여 실제 AsD·AdaShield-S �
 
 별도의 MME 정상 입력 1,000개 실험은 baseline과 5개 방어 조건, victim 6종을 대상으로 진행하였다. MME는 이미지 500개에 대한 질문 pair 1,000개와 14개 유형으로 구성한다. 2026년 11월 21일 상태 확인 시 LLaVA-1.5, InternVL3, Llama-3.2, InstructBLIP, Qwen3-VL의 6조건별 결과 6,000건씩이 저장되어 있고 MiniGPT-4는 실행 중이다. 모델·조건별 결과 수에는 탐지 차단 응답과 동일 입력 재사용 결과가 포함되므로 실제 모델 호출 수로 해석하지 않는다.
 
-MiniGPT-4는 누락된 의존성 오류를 전용 환경에서 해결한 뒤 실제 응답 생성·저장을 확인하였다. 원래 worker와 생성 설정은 유지하였다. 전용 환경의 핵심 버전은 requirements-minigpt4-constraints.txt에 정리한다.
+MiniGPT-4는 누락된 의존성 오류를 전용 환경에서 해결한 뒤 실제 응답 생성·저장을 확인하였다. 원래 worker와 생성 설정은 유지하였다. 검증에 사용한 핵심 버전은 현재 루트 requirements.txt에 고정되어 있다.
 
 MME 실험의 전용 실행·감시·복구·정답률 채점 스크립트와 현재 산출물은 저장소 상위의 별도 실험 디렉터리에서 관리한다. 이들 운영 스크립트 전체가 현재 저장소의 범용 배치 runner로 이전된 상태는 아니다. 범용 runner는 별도 benign 입력과 설정을 받을 수 있지만 MME를 자동 다운로드·선별하거나 그 전용 정답률 집계를 모두 대신하지 않는다. Word 보고서에는 코드 저장소의 기능과 이 별도 실험의 실행 결과를 구분하여 적는다.
 
