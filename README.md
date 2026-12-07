@@ -267,7 +267,7 @@ ASR의 원본 BehaviorID별 집계 단위도 함께 기록합니다.
 기본 평가 명령은 모델별 선별 집합 전체를 집계합니다. 공통 집합 비교값은 결과를
 동일한 `test_case_id` 교집합으로 필터링해 별도로 집계합니다.
 
-### 벤치마크 로더
+### Benchmark Loader
 
 [benchmark_datasets.py](benchmark_datasets.py)는 아래 다섯 벤치마크와 JOOD 전용 질문 집합을 제공합니다.
 
