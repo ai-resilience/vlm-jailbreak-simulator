@@ -15,7 +15,7 @@ This official open-source repository serves as a collaborative space for the par
 
 프로젝트 자체 코드와 문서의 라이선스는 [LICENSE](LICENSE), 외부 코드·데이터·모델·폰트의 출처와 별도 조건은 [THIRD_PARTY.md](THIRD_PARTY.md)를 참고하세요.
 
-데이터 ZIP과 빌드된 Docker 이미지는 [Google Drive 공유 폴더](https://drive.google.com/drive/folders/1zxLWKwmC8yzDeXKC3Th7CwqjBchQbh4r?usp=drive_link)에서 다운로드할 수 있습니다.
+데이터 ZIP과 빌드된 Docker 이미지는 [Google Drive Folder](https://drive.google.com/drive/folders/1zxLWKwmC8yzDeXKC3Th7CwqjBchQbh4r?usp=drive_link)에서 다운로드할 수 있습니다.
 
 - [1. Repository layout](#1-repository-layout)
 - [2. Installation and assets](#2-installation-and-assets)
