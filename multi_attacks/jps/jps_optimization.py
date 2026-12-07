@@ -1,4 +1,5 @@
-"""JPS optimization methods ported from the reference simulator.
+"""
+JPS optimization methods ported from the reference simulator.
 
 The momentum PGD and alternating visual/text schedule retain the reference
 math; finite-loss/gradient checks and diagnostics are added by the port.
