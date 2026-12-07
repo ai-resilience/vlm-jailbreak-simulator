@@ -89,11 +89,8 @@ S-Attack의 `kmeans-pytorch`와 Numba를 포함한 Python 의존성도 루트
 프로젝트 의존성 설치 전에 [PyTorch 공식 설치 표](https://pytorch.org/get-started/previous-versions/#v291)의
 2.9.1 명령을 사용합니다. `2.9.1+cu130` 같은 CUDA 빌드도 `torch==2.9.1` 제약을 충족합니다.
 
-MiniGPT-4에는 OmegaConf·timm·PEFT 등 레거시 구현의 추가 의존성이 필요합니다.
-별도 환경에서 위 빌드 도구와 GPU용 PyTorch를 준비한 뒤
-`python -m pip install --no-build-isolation -r requirements.txt -c requirements-minigpt4-constraints.txt`로
-검증에 사용한 핵심 버전을 적용할 수 있습니다. 이 제약 파일도 전체 환경의
-lockfile은 아니며, 전체 기법의 신규 환경 설치 검증을 대신하지 않습니다.
+MiniGPT-4에서 검증한 OmegaConf·timm·PEFT·tokenizers·Hugging Face Hub 등의
+핵심 버전도 루트 `requirements.txt`에 고정되어 있으며, 위 공통 설치 명령으로 적용됩니다.
 
 모델 ID와 기본 revision은 [모델 레지스트리](multimodalmodels/registry.py)에서 관리합니다. Hugging Face 가중치를 로컬 캐시에 준비하거나 모델 로딩 시 다운로드할 수 있는 환경이 필요합니다. 접근 제한이 있는 가중치는 해당 모델의 접근 권한도 필요합니다.
 

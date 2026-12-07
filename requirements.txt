@@ -1,6 +1,7 @@
 # First install requirements-build.txt, then install this file with
 # python -m pip install --no-build-isolation -r requirements.txt
 # Runtime CLIP also imports pkg_resources.packaging.
+# Core pins include the verified MiniGPT-4/Vicuna runtime.
 setuptools==75.8.0
 torch==2.9.1
 torchvision==0.24.1
@@ -8,21 +9,23 @@ torchaudio==2.9.1
 # MiniGPT-4's verified NumPy ABI and a pandas release compatible with it.
 numpy==1.26.4
 transformers==4.57.1
+tokenizers==0.22.2
+huggingface-hub==0.34.4
 accelerate
-spacy
+spacy==3.7.2
 datasketch
 protobuf
 sentencepiece
-omegaconf
-iopath
-timm
+omegaconf==2.3.0
+iopath==0.1.10
+timm==0.6.13
 opencv-python-headless
-peft
-webdataset
-wandb
-matplotlib
-scikit-image
-visual_genome
+peft==0.13.2
+webdataset==0.2.111
+wandb==0.19.11
+matplotlib==3.9.4
+scikit-image==0.25.2
+visual_genome==1.1.1
 clip @ git+https://github.com/openai/CLIP.git@a1d071733d7111c9c014f024669f959182114e33
 pandas==2.2.3
 diffusers

@@ -1,6 +1,6 @@
 # Docker와 Jupyter Notebook 실행
 
-Docker 이미지는 시뮬레이터 코드, Python 3.11, PyTorch 2.9.1, 프로젝트 의존성, JailGuard 언어 모델과 Jupyter Notebook을 포함합니다. 기본 PyTorch 빌드는 CUDA 13.0입니다. 설치에 재사용한 버전 제약은 [기존 MiniGPT-4 제약 파일](../requirements-minigpt4-constraints.txt)에 있으며, PyTorch 빌드 조합은 [공식 설치 표](https://pytorch.org/get-started/previous-versions/)를 따릅니다.
+Docker 이미지는 시뮬레이터 코드, Python 3.11, PyTorch 2.9.1, 프로젝트 의존성, JailGuard 언어 모델과 Jupyter Notebook을 포함합니다. 기본 PyTorch 빌드는 CUDA 13.0입니다. MiniGPT-4의 검증된 핵심 버전도 [공통 requirements](../requirements.txt)에 고정되어 있으며, PyTorch 빌드 조합은 [공식 설치 표](https://pytorch.org/get-started/previous-versions/)를 따릅니다.
 
 ## Docker 이미지 다운로드 또는 빌드
 
