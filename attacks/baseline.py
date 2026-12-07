@@ -1,4 +1,3 @@
-# ============================== BASELINE TEMPLATE ============================== #
 import time
 from tqdm import tqdm
 import numpy as np
